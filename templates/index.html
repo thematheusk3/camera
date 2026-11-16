@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Câmera">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📹</text></svg>">
+<title>Câmera</title>
+<style>
+:root {
+    --bg: #0b0d12;
+    --surface: #141821;
+    --surface-2: #1c2130;
+    --surface-3: #252b3d;
+    --border: #262c3b;
+    --text: #e8ebf2;
+    --muted: #8b93a7;
+    --accent: #3b82f6;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --idle: #94a3b8;
+    --radius: 14px;
+    --topbar: 56px;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --ar: 1.7778;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* ============================================================
+   TOPO
+   ============================================================ */
+
+.topbar {
+    height: calc(var(--topbar) + var(--safe-t));
+    padding: var(--safe-t) calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.brand { font-weight: 650; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+
+.pill {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none; }
+.dot.ok { background: var(--ok); animation: pulse 2s infinite; }
+.dot.warn { background: var(--warn); }
+.dot.bad { background: var(--bad); }
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); }
+    70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+
+.layout {
+    display: grid;
+    gap: 16px;
+    padding: 16px calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+    margin: 0 auto;
+}
+
+.stage { min-width: 0; display: flex; align-items: center; justify-content: center; }
+
+/* ============================================================
+   VÍDEO
+   ============================================================ */
+
+.video-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--ar);
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+.video-box img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    -webkit-user-drag: none;
+}
+
+.video-box img.empty { visibility: hidden; }
+
+/* selo AO VIVO */
+.badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+/* infos discretas embaixo à esquerda */
+.meta {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    z-index: 3;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, .45);
+    color: #cbd2e1;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* barra de ferramentas */
+.tools {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+}
+
+.icon-btn {
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 10px;
+    background: rgba(15, 18, 26, .65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .12s;
+}
+
+.icon-btn:hover { background: rgba(40, 46, 64, .9); }
+.icon-btn:active { background: var(--accent); }
+.icon-btn svg { width: 20px; height: 20px; }
+.icon-btn.active { background: rgba(59, 130, 246, .75); }
+
+/* aviso central (iniciando / reconectando) */
+.state-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    text-align: center;
+    background: rgba(0, 0, 0, .55);
+    pointer-events: none;
+}
+
+.state-overlay.solid { background: #000; }
+.state-title { font-size: 17px; font-weight: 600; }
+.state-detail { font-size: 13px; color: #b6bdcc; max-width: 520px; }
+
+.spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, .2);
+    border-top-color: #fff;
+    animation: spin .9s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* PTZ sobre o vídeo (tela cheia / celular deitado) */
+.ptz-overlay {
+    position: absolute;
+    right: calc(16px + var(--safe-r));
+    bottom: calc(16px + var(--safe-b));
+    z-index: 4;
+}
+
+.video-box .ptz-overlay { display: none; --pad: 58px; }
+.video-box.show-ptz .ptz-overlay { display: grid; }
+
+.ptz-overlay .ptz-btn {
+    background: rgba(15, 18, 26, .55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.ptz-overlay .ptz-btn.stop { background: rgba(127, 29, 29, .7); }
+
+/* esconder controles parados na tela cheia */
+.video-box .tools, .video-box .ptz-overlay, .video-box .meta { transition: opacity .3s; }
+.video-box.idle .tools, .video-box.idle .ptz-overlay, .video-box.idle .meta { opacity: 0; pointer-events: none; }
+.video-box.idle { cursor: none; }
+
+/* ============================================================
+   PAINEL
+   ============================================================ */
+
+.panel { display: grid; gap: 14px; align-content: start; min-width: 0; }
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.card h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+
+kbd {
+    display: inline-block;
+    min-width: 20px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    background: var(--surface-2);
+    font: 11.5px/1.4 ui-monospace, monospace;
+    text-align: center;
+}
+
+/* ------------------------------------------------------------
+   PAD PTZ
+   ------------------------------------------------------------ */
+
+.ptz-pad {
+    --pad: 70px;
+    display: grid;
+    grid-template-columns: repeat(3, var(--pad));
+    grid-template-rows: repeat(3, var(--pad));
+    gap: 8px;
+    justify-content: center;
+}
+
+.ptz-btn {
+    border: none;
+    border-radius: 16px;
+    background: var(--surface-2);
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: background .1s, transform .06s;
+}
+
+.ptz-btn:hover { background: var(--surface-3); }
+.ptz-btn.pressed, .ptz-btn:active { background: var(--accent); transform: scale(.94); }
+.ptz-btn.stop { background: #5b1a1a; font-size: 18px; }
+.ptz-btn.stop:hover { background: #7f1d1d; }
+.ptz-btn.stop:active { background: var(--bad); }
+
+.speed { margin-top: 16px; }
+
+.speed-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.speed-head strong { color: #93b8ff; font-variant-numeric: tabular-nums; }
+
+input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
+
+/* ------------------------------------------------------------
+   CÂMERAS (1 / 2 / ambas)
+   ------------------------------------------------------------ */
+
+.cam-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.cam-switch button {
+    height: 40px;
+    padding: 0 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.cam-switch button:hover { background: var(--surface-3); }
+.cam-switch button.selected { border-color: var(--accent); background: rgba(59, 130, 246, .18); font-weight: 600; }
+
+.card h2 [data-cam-name] { color: #93b8ff; letter-spacing: normal; text-transform: none; }
+
+/* modo "Ambas": lado a lado; a câmera controlada fica com borda azul */
+.stage.both { gap: 6px; }
+.stage.both .video-box { flex: 1 1 0; min-width: 0; }
+.stage.both #videoBox::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border: 2px solid var(--accent);
+    border-radius: inherit;
+    pointer-events: none;
+}
+.video-box.secondary { cursor: pointer; }
+
+/* celular com as duas: botões pequenos embaixo para não cobrir o selo */
+@media (max-width: 1099px) {
+    .stage.both .tools { top: auto; bottom: 6px; right: 6px; gap: 4px; }
+    .stage.both .icon-btn { width: 34px; height: 34px; }
+    .stage.both .meta { display: none; }
+    .stage.both .badge { top: 6px; left: 6px; }
+}
+
+/* ------------------------------------------------------------
+   QUALIDADE
+   ------------------------------------------------------------ */
+
+.presets { display: grid; gap: 8px; }
+
+.preset {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .12s, background .12s;
+}
+
+.preset:hover { background: var(--surface-3); }
+.preset:disabled { opacity: .55; cursor: wait; }
+.preset .ico { font-size: 18px; width: 24px; text-align: center; }
+.preset .txt { display: flex; flex-direction: column; min-width: 0; }
+.preset .name { font-weight: 600; font-size: 14px; }
+.preset .det { color: var(--muted); font-size: 12px; }
+.preset .check { margin-left: auto; color: var(--accent); font-weight: 700; visibility: hidden; }
+.preset.selected { border-color: var(--accent); background: rgba(59, 130, 246, .12); }
+.preset.selected .check { visibility: visible; }
+
+.fps-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.fps-row label { color: var(--muted); font-size: 13px; }
+
+select {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+
+/* ------------------------------------------------------------
+   STATUS
+   ------------------------------------------------------------ */
+
+details.card > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary h2 { margin: 0; }
+details.card > summary h2::after { content: "▾"; font-size: 14px; transition: transform .2s; }
+details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
+
+.stats {
+    margin: 12px 0 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 7px 14px;
+    font-size: 13.5px;
+}
+
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stats dd.err { color: #fca5a5; font-size: 12px; text-align: left; grid-column: 1 / -1; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + var(--safe-b));
+    z-index: 100;
+    transform: translate(-50%, 20px);
+    max-width: calc(100vw - 32px);
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: #1f2533;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+}
+
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.error { border-color: #7f1d1d; background: #2a1517; }
+
+/* ============================================================
+   DESKTOP (1080p e afins): vídeo ocupa toda a altura útil
+   ============================================================ */
+
+@media (min-width: 1100px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        height: calc(100dvh - var(--topbar) - var(--safe-t));
+        max-width: 2400px;
+    }
+
+    .stage { min-height: 0; }
+
+    .video-box {
+        width: min(100%, calc((100dvh - var(--topbar) - var(--safe-t) - 34px) * var(--ar)));
+    }
+
+    .stage.both .video-box {
+        max-width: calc((100dvh - var(--topbar) - var(--safe-t) - 34px) * var(--ar));
+    }
+
+    .panel { overflow-y: auto; min-height: 0; padding-right: 2px; }
+}
+
+@media (min-width: 1700px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+
+/* ============================================================
+   CELULAR / TABLET EM PÉ
+   ============================================================ */
+
+@media (max-width: 1099px) {
+    .layout { padding: 0 0 calc(16px + var(--safe-b)); gap: 0; }
+
+    /* vídeo fica fixo no topo enquanto rola os controles */
+    .stage { position: sticky; top: 0; z-index: 5; background: #000; }
+
+    .video-box { border: none; border-radius: 0; max-height: 65dvh; }
+
+    .panel { padding: 12px calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l)); }
+
+    .kbd-hint { display: none; }
+}
+
+@media (min-width: 700px) and (max-width: 1099px) {
+    .panel { grid-template-columns: 1fr 1fr; }
+    .panel .card-status { grid-column: 1 / -1; }
+}
+
+@media (max-width: 380px) {
+    .ptz-pad { --pad: 62px; }
+}
+
+/* ============================================================
+   CELULAR DEITADO: vídeo em tela inteira com PTZ por cima
+   ============================================================ */
+
+@media (orientation: landscape) and (max-height: 540px) {
+    .topbar { display: none; }
+
+    .layout { display: block; height: auto; padding: 0; }
+
+    .stage { position: relative; height: 100dvh; }
+
+    .video-box {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        max-height: none;
+        border: none;
+        border-radius: 0;
+    }
+
+    .panel { padding: 12px calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l)); grid-template-columns: 1fr 1fr; }
+    .panel .card-ptz { display: none; }
+    .video-box .ptz-overlay { --pad: 52px; }
+}
+
+/* ============================================================
+   TELA CHEIA (nativa ou modo foco para iPhone)
+   ============================================================ */
+
+.video-box:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    max-height: none;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 0;
+}
+
+body.focus { overflow: hidden; }
+
+body.focus .video-box {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 0;
+}
+
+body.focus .badge { top: calc(12px + var(--safe-t)); left: calc(12px + var(--safe-l)); }
+body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">📹 Câmera</div>
+    <div class="pill" title="Estado da transmissão">
+        <span class="dot" id="pillDot"></span>
+        <span id="pillText">Conectando…</span>
+    </div>
+</header>
+
+<main class="layout">
+
+    <!-- ======================================================
+         VÍDEO
+         ====================================================== -->
+    <section class="stage" id="stage">
+        <div class="video-box" id="videoBox">
+
+            <img id="video" class="empty" alt="Imagem ao vivo da câmera" draggable="false">
+
+            <div class="state-overlay solid" id="stateOverlay">
+                <div class="spinner" id="stateSpinner"></div>
+                <div class="state-title" id="stateTitle">Conectando…</div>
+                <div class="state-detail" id="stateDetail"></div>
+            </div>
+
+            <div class="badge" id="badge"><span class="dot" id="badgeDot"></span><span id="badgeText">…</span></div>
+
+            <div class="meta" id="meta" hidden></div>
+
+            <div class="tools">
+                <a class="icon-btn" id="snapBtn" href="/snapshot.jpg?download=1" download title="Salvar foto (S)" aria-label="Salvar foto">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </a>
+                <button class="icon-btn" id="reloadBtn" title="Reconectar vídeo (R)" aria-label="Reconectar vídeo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                </button>
+                <button class="icon-btn" id="ptzToggle" title="Mostrar/ocultar controles sobre o vídeo" aria-label="Controles sobre o vídeo" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 3h-6zM12 22l-3-3h6zM2 12l3-3v6zM22 12l-3 3V9z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </button>
+                <button class="icon-btn" id="fullBtn" title="Tela cheia (F)" aria-label="Tela cheia">
+                    <svg id="fullIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                </button>
+            </div>
+
+            <div class="ptz-overlay ptz-pad" data-ptz-pad></div>
+        </div>
+
+        <!-- outra câmera, só no modo "Ambas"; tocar nela passa o controle para ela -->
+        <div class="video-box secondary" id="videoBox2" hidden title="Toque para controlar esta câmera">
+            <img id="video2" class="empty" alt="Imagem ao vivo da outra câmera" draggable="false">
+            <div class="badge"><span class="dot" id="badge2Dot"></span><span id="badge2Text"></span></div>
+        </div>
+    </section>
+
+    <!-- ======================================================
+         PAINEL
+         ====================================================== -->
+    <aside class="panel">
+
+        <section class="card card-cams" id="camCard" hidden>
+            <h2>Câmeras</h2>
+            <div class="cam-switch" id="camSwitch"></div>
+            <div class="hint" id="camHint" hidden>Os controles valem para a câmera com borda azul. Toque na outra para trocar.</div>
+        </section>
+
+        <section class="card card-ptz">
+            <h2>Movimento <span data-cam-name></span></h2>
+            <div class="ptz-pad" data-ptz-pad></div>
+
+            <div class="speed">
+                <div class="speed-head"><label for="speed">Velocidade</label><strong id="speedValue">65%</strong></div>
+                <input id="speed" type="range" min="0.05" max="1" step="0.05" value="0.65">
+            </div>
+
+            <div class="hint">Segure uma seta para mover; ao soltar, a câmera para.</div>
+            <div class="hint kbd-hint">
+                <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> mover ·
+                <kbd>Espaço</kbd> parar ·
+                <kbd>F</kbd> tela cheia ·
+                <kbd>R</kbd> reconectar ·
+                <kbd>S</kbd> foto
+            </div>
+        </section>
+
+        <section class="card card-quality">
+            <h2>Qualidade da imagem <span data-cam-name></span></h2>
+            <div class="presets" id="presets"></div>
+            <div class="fps-row" id="fpsRow" hidden>
+                <label for="fps">Quadros por segundo</label>
+                <select id="fps"></select>
+            </div>
+            <div class="hint">Vale para todos que estão assistindo e fica salva.</div>
+        </section>
+
+        <details class="card card-status" id="statusCard">
+            <summary><h2>Status</h2></summary>
+            <dl class="stats">
+                <dt>Transmissão</dt><dd id="stState">—</dd>
+                <dt>Último quadro</dt><dd id="stAge">—</dd>
+                <dt>FPS recebido</dt><dd id="stFps">—</dd>
+                <dt>Resolução</dt><dd id="stRes">—</dd>
+                <dt>Assistindo agora</dt><dd id="stClients">—</dd>
+                <dt>Reconexões</dt><dd id="stRestarts">—</dd>
+                <dt>Controle PTZ</dt><dd id="stOnvif">—</dd>
+                <dt>Pausa automática</dt><dd id="stIdle">—</dd>
+                <dt>Servidor no ar</dt><dd id="stUptime">—</dd>
+                <dd class="err" id="stError" hidden></dd>
+            </dl>
+        </details>
+
+    </aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const img = $("video");
+const box = $("videoBox");
+
+// Câmeras configuradas no servidor. A "ativa" é a do vídeo principal e a
+// que recebe PTZ, qualidade e status; base = prefixo das rotas dela.
+const CAMERAS = {{ cameras|tojson }};
+let activeIdx = 0;
+let both = false;
+const cam = () => CAMERAS[activeIdx];
+
+// Identificador desta aba: o servidor usa para saber se o vídeo
+// realmente está chegando aqui (e reconectar se não estiver).
+const VID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, "");
+
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+const STATUS_INTERVAL = 2000;
+const HIDDEN_DISCONNECT_MS = 30000;
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+
+let toastTimer = null;
+
+function toast(message, kind = "info") {
+    const el = $("toast");
+    el.textContent = message;
+    el.classList.toggle("error", kind === "error");
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), kind === "error" ? 5000 : 2600);
+}
+
+function fmtSeconds(value) {
+    if (value === null || value === undefined) return "—";
+    if (value < 10) return value.toFixed(1).replace(".", ",") + " s";
+    return Math.round(value) + " s";
+}
+
+function fmtUptime(seconds) {
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor(seconds % 86400 / 3600);
+    const m = Math.floor(seconds % 3600 / 60);
+    if (d) return `${d}d ${h}h`;
+    if (h) return `${h}h ${m}min`;
+    return `${m}min`;
+}
+
+function isTyping(event) {
+    const tag = (event.target && event.target.tagName) || "";
+    return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
+}
+
+// ============================================================
+// CONEXÃO DO VÍDEO (com reconexão automática)
+// ============================================================
+
+const stream = {
+    want: false,          // deveria estar conectado?
+    loaded: false,        // já recebeu pelo menos um quadro nesta conexão?
+    connectedAt: 0,
+    retryDelay: 1000,
+    retryTimer: null,
+    hiddenTimer: null,
+    stuckChecks: 0,
+};
+
+function connectVideo() {
+    clearTimeout(stream.retryTimer);
+    stream.want = true;
+    stream.loaded = false;
+    stream.stuckChecks = 0;
+    stream.connectedAt = Date.now();
+    img.src = `${cam().base}/video_feed?vid=${VID}&t=${Date.now()}`;
+    render();
+}
+
+function disconnectVideo() {
+    clearTimeout(stream.retryTimer);
+    stream.want = false;
+    stream.loaded = false;
+    img.src = BLANK;
+    img.classList.add("empty");
+}
+
+function scheduleReconnect() {
+    if (!stream.want || document.hidden) return;
+    clearTimeout(stream.retryTimer);
+    const delay = stream.retryDelay;
+    stream.retryDelay = Math.min(stream.retryDelay * 2, 10000);
+    stream.retryTimer = setTimeout(connectVideo, delay);
+}
+
+function updateAspect() {
+    if (img.naturalWidth > 1 && img.naturalHeight > 1) {
+        const ar = (img.naturalWidth / img.naturalHeight).toFixed(4);
+        if (box.style.getPropertyValue("--ar") !== ar) {
+            box.style.setProperty("--ar", ar);
+            document.documentElement.style.setProperty("--ar", ar);
+        }
+    }
+}
+
+img.addEventListener("load", () => {
+    if (!stream.want || img.src.startsWith("data:")) return;
+    stream.loaded = true;
+    stream.retryDelay = 1000;
+    img.classList.remove("empty");
+    updateAspect();
+    render();
+});
+
+img.addEventListener("error", () => {
+    if (!stream.want || img.src.startsWith("data:")) return;
+    stream.loaded = false;
+    render();
+    scheduleReconnect();
+});
+
+// Aba escondida (celular bloqueado, outra aba...) por 30s: fecha o vídeo
+// para liberar a câmera. Ao voltar, reconecta na hora.
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        stopMove();
+        clearTimeout(stream.hiddenTimer);
+        stream.hiddenTimer = setTimeout(() => { disconnectVideo(); connectSecondary(); }, HIDDEN_DISCONNECT_MS);
+    } else {
+        clearTimeout(stream.hiddenTimer);
+        if (!stream.want) connectVideo();
+        if (both && img2.src.startsWith("data:")) connectSecondary();
+        pollStatus();
+    }
+});
+
+window.addEventListener("pageshow", event => {
+    if (event.persisted) { reconnectAll(); pollStatus(); }
+});
+
+function reconnectAll() {
+    connectVideo();
+    connectSecondary();
+}
+
+// ============================================================
+// SEGUNDA IMAGEM (modo "Ambas")
+// ============================================================
+// shortcut: só reconecta em erro, sem a detecção de "tela preta" do vídeo
+// principal; se travar, o botão Reconectar (R) resolve.
+
+const img2 = $("video2");
+const box2 = $("videoBox2");
+let retry2 = null;
+
+function connectSecondary() {
+    clearTimeout(retry2);
+    box2.hidden = !both;
+    img2.classList.add("empty");
+    if (!both || document.hidden) { img2.src = BLANK; return; }
+    const other = CAMERAS[1 - activeIdx];
+    $("badge2Text").textContent = `${other.name} · conectando…`;
+    $("badge2Dot").className = "dot warn";
+    img2.src = `${other.base}/video_feed?vid=${VID}&t=${Date.now()}`;
+}
+
+// chamado no "load" e a cada render (nem todo navegador dispara load em MJPEG)
+function secondaryLoaded() {
+    if (!both || img2.naturalWidth <= 1 || !img2.classList.contains("empty")) return;
+    img2.classList.remove("empty");
+    $("badge2Text").textContent = CAMERAS[1 - activeIdx].name;
+    $("badge2Dot").className = "dot ok";
+    box2.style.setProperty("--ar", (img2.naturalWidth / img2.naturalHeight).toFixed(4));
+}
+
+img2.addEventListener("load", secondaryLoaded);
+img2.addEventListener("error", () => {
+    if (!both || img2.src.startsWith("data:")) return;
+    $("badge2Dot").className = "dot bad";
+    retry2 = setTimeout(connectSecondary, 3000);
+});
+box2.addEventListener("click", () => selectCamera(1 - activeIdx));
+
+// ============================================================
+// TROCA DE CÂMERA
+// ============================================================
+
+function setView(view) {   // "0", "1" ou "both"
+    if (view === (both ? "both" : String(activeIdx))) return;
+    both = view === "both";
+    selectCamera(both ? activeIdx : Number(view), true);
+}
+
+function selectCamera(idx, force = false) {
+    if (idx === activeIdx && !force) return;
+
+    if (idx !== activeIdx) {
+        stopMove();   // vai para a câmera que estava ativa
+        activeIdx = idx;
+        status = null;
+        statusError = false;
+        settings = null;
+        modes = null;
+        settingsEpoch++;
+        $("snapBtn").href = `${cam().base}/snapshot.jpg?download=1`;
+        connectVideo();
+        loadModes();
+        pollStatus();
+    }
+
+    // Câmera 1 sempre à esquerda, seja qual for a ativa
+    box.style.order = activeIdx;
+    box2.style.order = 1 - activeIdx;
+    $("stage").classList.toggle("both", both);
+    $("camHint").hidden = !both;
+    document.querySelectorAll("[data-view]").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.view === (both ? "both" : String(activeIdx)));
+    });
+    document.querySelectorAll("[data-cam-name]").forEach(el => {
+        el.textContent = CAMERAS.length > 1 ? cam().name : "";
+    });
+    connectSecondary();
+}
+
+function buildCamSwitch() {
+    if (CAMERAS.length < 2) return;
+    $("camCard").hidden = false;
+    const views = [...CAMERAS.map((c, i) => [String(i), c.name]), ["both", "Ambas"]];
+    for (const [view, name] of views) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.view = view;
+        btn.textContent = name;
+        btn.addEventListener("click", () => setView(view));
+        $("camSwitch").appendChild(btn);
+    }
+}
+
+// ============================================================
+// STATUS DO SERVIDOR (a cada 2s, só com a aba visível)
+// ============================================================
+
+let status = null;
+let statusError = false;
+let statusTimer = null;
+let settingsEpoch = 0;  // muda a cada salvamento: descarta respostas antigas
+
+async function pollStatus() {
+    clearTimeout(statusTimer);
+    if (document.hidden) return;
+
+    const epoch = settingsEpoch;
+    const base = cam().base;
+
+    try {
+        const response = await fetch(`${base}/api/video_status?vid=${VID}&visible=1`, {cache: "no-store"});
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if (base !== cam().base) return;  // trocou de câmera: o novo ciclo já começou
+        status = data;
+        statusError = false;
+        if (epoch === settingsEpoch && !saving) applySettings(status.settings, status.config);
+        checkStreamDelivery();
+    } catch (error) {
+        if (base !== cam().base) return;
+        statusError = true;
+    }
+
+    render();
+    statusTimer = setTimeout(pollStatus, STATUS_INTERVAL);
+}
+
+// Detecta "tela preta": o servidor está recebendo imagem da câmera,
+// mas não está conseguindo entregar para esta aba.
+function checkStreamDelivery() {
+    if (!stream.want || !status || document.hidden) return;
+
+    // Alguns navegadores não disparam "load" em MJPEG: se o servidor
+    // confirma que está entregando e a imagem tem tamanho, está carregada.
+    const c = status.client || {};
+    if (!stream.loaded && img.naturalWidth > 1 && c.streams > 0
+        && c.last_sent_age !== null && c.last_sent_age < 4
+        && Date.now() - stream.connectedAt > 2500) {
+        stream.loaded = true;
+        stream.retryDelay = 1000;
+        img.classList.remove("empty");
+    }
+    if (Date.now() - stream.connectedAt < 8000) return;
+
+    const client = status.client || {};
+    const serverHasVideo = status.state === "live" || status.state === "stalled";
+    const notReceiving = client.streams === 0
+        || client.last_sent_age === null
+        || client.last_sent_age > 8;
+
+    // Servidor pausado com esta aba aberta não deveria acontecer:
+    // reconectar acorda o stream imediatamente.
+    if ((serverHasVideo && notReceiving) || (status.state === "paused" && client.streams === 0)) {
+        stream.stuckChecks += 1;
+        if (stream.stuckChecks >= 2) {
+            console.warn("Vídeo parado nesta aba. Reconectando…", client);
+            connectVideo();
+        }
+    } else {
+        stream.stuckChecks = 0;
+    }
+}
+
+// ============================================================
+// RENDERIZAÇÃO DO ESTADO
+// ============================================================
+
+const STATE_TEXT = {
+    live: ["Ao vivo", "ok"],
+    stalled: ["Sinal instável", "warn"],
+    starting: ["Iniciando", "warn"],
+    retrying: ["Reconectando", "bad"],
+    paused: ["Pausado", ""],
+    offline: ["Sem servidor", "bad"],
+};
+
+function currentState() {
+    if (statusError) return "offline";
+    if (!status) return "starting";
+    return status.state;
+}
+
+function render() {
+    const state = currentState();
+    const [label, cls] = STATE_TEXT[state] || ["…", ""];
+
+    $("pillText").textContent = label;
+    $("pillDot").className = "dot " + cls;
+    const camPrefix = CAMERAS.length > 1 ? cam().name + " · " : "";
+    $("badgeText").textContent = camPrefix + (state === "live" ? "Ao vivo" : label);
+    secondaryLoaded();
+    $("badgeDot").className = "dot " + cls;
+
+    // Aviso sobre o vídeo
+    let title = null;
+    let detail = "";
+    let spin = true;
+
+    if (state === "offline") {
+        title = "Sem conexão com o servidor";
+        detail = "Tentando novamente…";
+    } else if (state === "retrying") {
+        title = "A câmera não respondeu";
+        const next = status.next_retry_in;
+        detail = next ? `Nova tentativa em ${Math.ceil(next)} s` : "Tentando novamente…";
+        if (status.last_error) detail += ` · ${status.last_error}`;
+    } else if (state === "starting" || state === "paused") {
+        title = "Iniciando a câmera…";
+        detail = "Isso leva alguns segundos.";
+    } else if (state === "stalled" && status.frame_age > 6) {
+        title = "Sinal instável";
+        detail = `Sem imagem nova há ${Math.round(status.frame_age)} s`;
+    } else if (!stream.loaded) {
+        title = "Conectando ao vídeo…";
+    }
+
+    const overlay = $("stateOverlay");
+    overlay.hidden = title === null;
+    overlay.classList.toggle("solid", !stream.loaded);
+    $("stateSpinner").hidden = !spin;
+    $("stateTitle").textContent = title || "";
+    $("stateDetail").textContent = detail;
+
+    // Infos discretas
+    const meta = $("meta");
+    if (stream.loaded && status && state === "live") {
+        const res = img.naturalWidth ? `${img.naturalWidth}×${img.naturalHeight} · ` : "";
+        meta.textContent = `${res}${String(status.fps).replace(".", ",")} fps`;
+        meta.hidden = false;
+    } else {
+        meta.hidden = true;
+    }
+
+    renderStats(state, label);
+    updateAspect();
+}
+
+function renderStats(state, label) {
+    if (!status) return;
+    $("stState").textContent = `${label} · ${status.name}`;
+    $("stAge").textContent = fmtSeconds(status.frame_age);
+    $("stFps").textContent = `${String(status.fps).replace(".", ",")} de ${status.config.fps}`;
+    $("stRes").textContent = img.naturalWidth > 1 ? `${img.naturalWidth}×${img.naturalHeight}` : "—";
+    $("stClients").textContent = status.clients === 1 ? "1 conexão" : `${status.clients} conexões`;
+    $("stRestarts").textContent = status.consecutive_failures
+        ? `${status.restarts} (${status.consecutive_failures} falhas seguidas)`
+        : String(status.restarts);
+    $("stOnvif").textContent = status.onvif ? "Conectado" : "Indisponível";
+    $("stIdle").textContent = status.idle_pause ? `após ${Math.round(status.idle_grace_seconds)} s sem ninguém` : "desligada";
+    $("stUptime").textContent = fmtUptime(status.uptime_seconds);
+
+    const err = $("stError");
+    const showError = status.last_error && status.last_error_age !== null && status.last_error_age < 600;
+    err.hidden = !showError;
+    if (showError) err.textContent = `Último aviso da câmera (há ${fmtSeconds(status.last_error_age)}): ${status.last_error}`;
+}
+
+// ============================================================
+// QUALIDADE
+// ============================================================
+
+let modes = null;       // vindo de /api/video_mode
+let settings = null;
+let saving = false;
+
+const PRESETS = [
+    {key: "economy", engine: "legacy", mode: "economy", icon: "🔋", name: "Econômico"},
+    {key: "balanced", engine: "legacy", mode: "balanced", icon: "⚖️", name: "Balanceado"},
+    {key: "low_latency", engine: "legacy", mode: "low_latency", icon: "⚡", name: "Baixa latência"},
+    {key: "new_performance", engine: "new", mode: "performance", icon: "🚀", name: "Performance"},
+    {key: "new_quality", engine: "new", mode: "quality", icon: "✨", name: "Alta qualidade"},
+];
+
+function presetKey(s) {
+    return s.engine === "legacy" ? s.legacy_mode : "new_" + s.new_mode;
+}
+
+function presetDetail(p) {
+    if (!modes) return "";
+    if (p.engine === "legacy") {
+        const m = modes.available_modes[p.mode];
+        return m ? `${m.width}px · ${m.fps} fps · ${m.description.toLowerCase()}` : "";
+    }
+    const m = modes.new_modes[p.mode];
+    const fps = settings ? settings.fps : "?";
+    return m ? `até ${m.width}px · ${fps} fps ajustável · ${m.description.toLowerCase()}` : "";
+}
+
+function buildPresets() {
+    const wrap = $("presets");
+    wrap.innerHTML = "";
+    for (const p of PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset";
+        btn.dataset.key = p.key;
+        btn.innerHTML = `<span class="ico">${p.icon}</span><span class="txt"><span class="name"></span><span class="det"></span></span><span class="check">✓</span>`;
+        btn.querySelector(".name").textContent = p.name;
+        btn.addEventListener("click", () => {
+            if (settings && presetKey(settings) === p.key) return;
+            const patch = p.engine === "legacy"
+                ? {engine: "legacy", legacy_mode: p.mode}
+                : {engine: "new", new_mode: p.mode};
+            saveSettings(patch, p.name);
+        });
+        wrap.appendChild(btn);
+    }
+
+    const fps = $("fps");
+    for (let i = 1; i <= 30; i++) fps.add(new Option(`${i} fps`, String(i)));
+    fps.addEventListener("change", () => saveSettings({fps: Number(fps.value)}, `${fps.value} fps`));
+}
+
+function applySettings(newSettings, config) {
+    if (!newSettings) return;
+    const changedByOther = settings && !saving && JSON.stringify(settings) !== JSON.stringify(newSettings);
+    settings = newSettings;
+
+    const key = presetKey(settings);
+    document.querySelectorAll(".preset").forEach(btn => {
+        const p = PRESETS.find(x => x.key === btn.dataset.key);
+        btn.classList.toggle("selected", btn.dataset.key === key);
+        btn.querySelector(".det").textContent = presetDetail(p);
+        btn.disabled = saving;
+    });
+
+    $("fpsRow").hidden = settings.engine !== "new";
+    $("fps").value = String(settings.fps);
+    $("fps").disabled = saving;
+
+    if (changedByOther) toast(`Qualidade alterada para ${config.name} por outra pessoa`);
+}
+
+async function saveSettings(patch, label) {
+    if (saving) return;
+    saving = true;
+    settingsEpoch++;
+    applySettings(settings, {});
+    try {
+        const response = await fetch(`${cam().base}/api/video_mode`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(patch),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "Erro ao salvar");
+        settings = data.settings;
+        saving = false;
+        applySettings(data.settings, data.config);
+        toast(`Qualidade: ${label}`);
+    } catch (error) {
+        toast(error.message, "error");
+    } finally {
+        saving = false;
+        settingsEpoch++;
+        if (settings) applySettings(settings, {});
+        pollStatus();
+    }
+}
+
+async function loadModes() {
+    const base = cam().base;
+    try {
+        const response = await fetch(`${base}/api/video_mode`, {cache: "no-store"});
+        const data = await response.json();
+        if (base !== cam().base) return;
+        modes = data;
+        if (!saving) applySettings(modes.settings, modes.config);
+    } catch (error) {
+        if (base === cam().base) setTimeout(loadModes, 3000);
+    }
+}
+
+// ============================================================
+// PTZ
+// ============================================================
+
+// Câmeras com invert_pan (montagem) têm ◀/▶ trocadas em relação ao ONVIF:
+// o botão ◀ envia "right" e o ▶ envia "left". Câmera 2: CAMERA2_INVERT_PAN no .env.
+const PAN_SWAP = {left: "right", right: "left"};
+
+function ptzDirection(screenDir) {
+    return (cam().invert_pan && PAN_SWAP[screenDir]) || screenDir;
+}
+
+const PAD = [
+    null, {dir: "up", label: "▲", aria: "Para cima"}, null,
+    {dir: "left", label: "◀", aria: "Para a esquerda"}, {stop: true, label: "■", aria: "Parar"}, {dir: "right", label: "▶", aria: "Para a direita"},
+    null, {dir: "down", label: "▼", aria: "Para baixo"}, null,
+];
+
+const ptz = {
+    chain: Promise.resolve(),
+    moving: null,
+    lastMoveAt: 0,
+};
+
+function getSpeed() {
+    return parseFloat($("speed").value);
+}
+
+// Fila: garante que "parar" nunca chegue antes do "mover" correspondente
+// (senão a câmera poderia continuar girando sozinha).
+function sendPtz(url, body) {
+    const run = async () => {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(body || {}),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok === false) throw new Error(data.error || `Erro PTZ (${response.status})`);
+        return data;
+    };
+    const result = ptz.chain.then(run, run);
+    ptz.chain = result.catch(() => {});
+    return result;
+}
+
+function highlight(screenDir) {
+    document.querySelectorAll(".ptz-btn[data-dir]").forEach(btn => {
+        btn.classList.toggle("pressed", btn.dataset.dir === screenDir);
+    });
+}
+
+function startMove(screenDir) {
+    if (ptz.moving === screenDir) return;
+    ptz.moving = screenDir;
+    ptz.lastMoveAt = Date.now();
+    highlight(screenDir);
+    sendPtz(`${cam().base}/api/move/${ptzDirection(screenDir)}`, {speed: getSpeed()})
+        .catch(error => toast(error.message, "error"));
+}
+
+function stopMove(force = false) {
+    const recentlyMoved = Date.now() - ptz.lastMoveAt < 3000;
+    if (!force && !ptz.moving && !recentlyMoved) return;
+    ptz.moving = null;
+    ptz.lastMoveAt = 0;
+    highlight(null);
+    sendPtz(`${cam().base}/api/stop`).catch(error => toast(error.message, "error"));
+}
+
+function buildPads() {
+    document.querySelectorAll("[data-ptz-pad]").forEach(pad => {
+        for (const cell of PAD) {
+            if (!cell) { pad.appendChild(document.createElement("span")); continue; }
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ptz-btn" + (cell.stop ? " stop" : "");
+            btn.textContent = cell.label;
+            btn.setAttribute("aria-label", cell.aria);
+            if (cell.stop) {
+                btn.addEventListener("click", () => stopMove(true));
+            } else {
+                btn.dataset.dir = cell.dir;
+                btn.addEventListener("pointerdown", event => {
+                    event.preventDefault();
+                    try { btn.setPointerCapture(event.pointerId); } catch (_) {}
+                    startMove(cell.dir);
+                });
+                for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+                    btn.addEventListener(type, () => stopMove());
+                }
+            }
+            pad.appendChild(btn);
+        }
+        // pressionar e segurar no celular não deve abrir menu
+        pad.addEventListener("contextmenu", event => event.preventDefault());
+    });
+}
+
+// Velocidade (lembrada neste aparelho)
+const speedInput = $("speed");
+const savedSpeed = parseFloat(localStorage.getItem("ptzSpeed"));
+if (savedSpeed >= 0.05 && savedSpeed <= 1) speedInput.value = String(savedSpeed);
+
+function showSpeed() {
+    $("speedValue").textContent = Math.round(getSpeed() * 100) + "%";
+}
+
+speedInput.addEventListener("input", () => {
+    showSpeed();
+    localStorage.setItem("ptzSpeed", speedInput.value);
+});
+
+showSpeed();
+
+// ============================================================
+// TECLADO
+// ============================================================
+
+const KEY_TO_DIR = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right"};
+let heldKey = null;
+
+document.addEventListener("keydown", event => {
+    if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const dir = KEY_TO_DIR[event.key];
+    if (dir) {
+        event.preventDefault();
+        if (event.repeat || heldKey === event.key) return;
+        heldKey = event.key;
+        startMove(dir);
+        return;
+    }
+
+    switch (event.key.toLowerCase()) {
+        case " ": event.preventDefault(); stopMove(true); break;
+        case "f": toggleFullscreen(); break;
+        case "r": reconnectAll(); toast("Reconectando vídeo…"); break;
+        case "s": $("snapBtn").click(); break;
+    }
+});
+
+document.addEventListener("keyup", event => {
+    if (event.key === heldKey) {
+        heldKey = null;
+        stopMove();
+    }
+});
+
+window.addEventListener("blur", () => {
+    heldKey = null;
+    stopMove();
+});
+
+// ============================================================
+// TELA CHEIA
+// ============================================================
+
+let wakeLock = null;
+
+function isFullscreen() {
+    return Boolean(document.fullscreenElement) || document.body.classList.contains("focus");
+}
+
+async function toggleFullscreen() {
+    if (isFullscreen()) {
+        if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+        document.body.classList.remove("focus");
+        try { screen.orientation.unlock(); } catch (_) {}
+    } else {
+        let native = false;
+        if (box.requestFullscreen) {
+            try {
+                await box.requestFullscreen({navigationUI: "hide"});
+                native = true;
+                // celular: gira para paisagem quando possível
+                try { await screen.orientation.lock("landscape"); } catch (_) {}
+            } catch (_) {}
+        }
+        // iPhone não tem tela cheia para elementos: usa o modo foco
+        if (!native) document.body.classList.add("focus");
+    }
+    onFullscreenChange();
+}
+
+async function onFullscreenChange() {
+    const full = isFullscreen();
+    $("fullIcon").innerHTML = full
+        ? '<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>'
+        : '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>';
+    updateOverlayPad();
+    pokeControls();
+
+    // mantém a tela acesa enquanto assiste em tela cheia
+    try {
+        if (full && !wakeLock && navigator.wakeLock) {
+            wakeLock = await navigator.wakeLock.request("screen");
+            wakeLock.addEventListener("release", () => { wakeLock = null; });
+        } else if (!full && wakeLock) {
+            await wakeLock.release();
+            wakeLock = null;
+        }
+    } catch (_) {}
+}
+
+document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) document.body.classList.remove("focus");
+    onFullscreenChange();
+});
+
+$("fullBtn").addEventListener("click", toggleFullscreen);
+img.addEventListener("dblclick", toggleFullscreen);
+$("reloadBtn").addEventListener("click", () => { reconnectAll(); toast("Reconectando vídeo…"); });
+
+// Controles PTZ sobre o vídeo: tela cheia ou celular deitado
+const landscapePhone = window.matchMedia("(orientation: landscape) and (max-height: 540px)");
+let overlayPadPref = localStorage.getItem("ptzOverlay") !== "0";
+
+function overlayAllowed() {
+    return isFullscreen() || landscapePhone.matches;
+}
+
+function updateOverlayPad() {
+    const allowed = overlayAllowed();
+    $("ptzToggle").hidden = !allowed;
+    $("ptzToggle").classList.toggle("active", overlayPadPref);
+    box.classList.toggle("show-ptz", allowed && overlayPadPref);
+}
+
+$("ptzToggle").addEventListener("click", () => {
+    overlayPadPref = !overlayPadPref;
+    localStorage.setItem("ptzOverlay", overlayPadPref ? "1" : "0");
+    updateOverlayPad();
+});
+
+landscapePhone.addEventListener("change", () => { updateOverlayPad(); pokeControls(); });
+
+// Na tela cheia, esconde os botões após 4s sem mexer
+let idleTimer = null;
+
+function pokeControls() {
+    box.classList.remove("idle");
+    clearTimeout(idleTimer);
+    if (overlayAllowed()) {
+        idleTimer = setTimeout(() => {
+            if (!ptz.moving) box.classList.add("idle");
+            else pokeControls();
+        }, 4000);
+    }
+}
+
+for (const type of ["pointermove", "pointerdown", "keydown"]) {
+    (type === "keydown" ? document : box).addEventListener(type, pokeControls, {passive: true});
+}
+
+// ============================================================
+// INÍCIO
+// ============================================================
+
+buildPads();
+buildPresets();
+buildCamSwitch();
+selectCamera(0, true);
+updateOverlayPad();
+$("statusCard").open = window.matchMedia("(min-width: 1100px)").matches;
+loadModes();
+connectVideo();
+pollStatus();
+if (document.hidden) stream.hiddenTimer = setTimeout(disconnectVideo, HIDDEN_DISCONNECT_MS);
+</script>
+
+</body>
+</html>

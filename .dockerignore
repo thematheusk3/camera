@@ -1,0 +1,6 @@
+camera-backup-*.tar.gz
+__pycache__/
+data/
+Removed
+teste
+.env
