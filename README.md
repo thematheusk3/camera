@@ -1,6 +1,6 @@
 # Câmera Web
 
-Interface web para uma câmera PTZ (IP `192.168.1.10`) com vídeo ao vivo, controle de movimento (ONVIF), fotos e perfis de qualidade. Um único processo Flask abre **uma** conexão RTSP com a câmera, converte para MJPEG com o `ffmpeg` e redistribui para quantos navegadores estiverem assistindo.
+Interface web para uma câmera PTZ com vídeo ao vivo, controle de movimento (ONVIF), fotos e perfis de qualidade. Um único processo Flask abre **uma** conexão RTSP com a câmera, converte para MJPEG com o `ffmpeg` e redistribui para quantos navegadores estiverem assistindo.
 
 ```
 Câmera ──RTSP (HEVC)──► ffmpeg ──MJPEG/stdout──► worker Python ──► latest_frame
@@ -14,20 +14,59 @@ Câmera ──RTSP (HEVC)──► ffmpeg ──MJPEG/stdout──► worker Pyt
 |---|---|
 | `app.py` | Servidor Flask: worker do ffmpeg, watchdog, pausa automática, PTZ via ONVIF, API |
 | `templates/index.html` | Página única (HTML/CSS/JS sem dependências): vídeo, pad PTZ, qualidade, status |
+| `detect.py` | Detecção de pessoas na área desenhada (câmera 1); teste: `python3 test_detect.py` |
 | `docker-compose.yml` | Serviço `camera-web` (`network_mode: host`, porta 3000, `init: true`, `stop_grace_period: 20s`) e variáveis da câmera |
 | `Dockerfile` | `python:3.12-slim` + `ffmpeg`; roda `python app.py` |
 | `data/video-settings.json` | Perfil de qualidade escolhido (persistido, vale para todos) |
-| `camera-backup-*.tar.gz` | Backups manuais do projeto (`...FUNCIONAL...` é a última versão estável conhecida) |
+| `data/buttons.json` | Os 6 atalhos (nome, ícone, GET/POST, URL), editados no card **Atalhos** da página |
+| `.env.example` | Modelo do `.env` (credenciais e endereços) |
 
-## Como rodar
+## Instalação
+
+Requisitos: Linux com Docker e o plugin Compose, internet no primeiro build (baixa o modelo YOLOX-tiny) e uma câmera com RTSP na mesma rede. O PTZ precisa de ONVIF.
+
+1. Baixe o projeto:
+
+   ```bash
+   git clone https://github.com/thematheusk3/camera.git
+   cd camera
+   ```
+
+2. Crie o `.env` e preencha IP, usuário, senha e URL RTSP da câmera:
+
+   ```bash
+   cp .env.example .env
+   chmod 600 .env
+   nano .env
+   ```
+
+   A URL RTSP muda conforme o fabricante; procure no manual ou no app da câmera. Se a senha tiver `@`, `:`, `/` ou `#`, codifique esses caracteres na URL (`@` vira `%40`).
+
+3. Crie a pasta das fotos da detecção de pessoas:
+
+   ```bash
+   sudo mkdir -p /mnt/ssd/camera-deteccao
+   ```
+
+4. Suba:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+5. Abra `http://<ip-do-servidor>:3000`.
+
+> **Não exponha a porta 3000 à internet.** O app não tem login: quem abre a página vê e move as câmeras. Use só na rede local ou por VPN (ex.: Tailscale).
+
+O fuso horário (`TZ`) fica no `docker-compose.yml`. O aviso no celular depende de um serviço à parte, não incluído aqui (veja [Detecção de pessoas](#detecção-de-pessoas-câmera-1)); sem ele, desligue o aviso nas opções da detecção. As fotos funcionam do mesmo jeito.
+
+Para ver o que está acontecendo ou atualizar:
 
 ```bash
-docker compose up -d --build
 docker logs -f camera-web          # logs (o polling de /api/video_status não aparece)
 curl -s localhost:3000/health | jq # diagnóstico completo
+git pull && docker compose up -d --build
 ```
-
-Acesse `http://<host>:3000`.
 
 ## Configuração (variáveis de ambiente)
 
@@ -35,7 +74,8 @@ IP, porta ONVIF, usuário, senha e URLs RTSP das câmeras ficam em `.env` (permi
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `CAMERA_IP`, `CAMERA_ONVIF_PORT` | `192.168.1.10`, `8899` | Endereço ONVIF (PTZ) |
+| `CAMERA_IP` | **obrigatório** | IP da câmera (ONVIF/PTZ) |
+| `CAMERA_ONVIF_PORT` | `8899` | Porta ONVIF |
 | `CAMERA_USER`, `CAMERA_PASSWORD` | **obrigatório** | Credenciais ONVIF (sem padrão no código: o app não sobe sem elas) |
 | `CAMERA_RTSP` | **obrigatório** | Stream principal (HEVC 2304×2592, duas lentes empilhadas) |
 | `CAMERA_RTSP_SUB` | vazio | Substream 640×720. Se definido, é usado em todos os modos exceto "Alta qualidade" |
@@ -62,7 +102,33 @@ Se `CAMERA2_IP`, `CAMERA2_USER`, `CAMERA2_PASSWORD` e `CAMERA2_RTSP` estiverem n
 - Em "Ambas", os controles (PTZ, qualidade, status, foto) valem para a câmera com borda azul. Tocar na outra passa o controle para ela.
 - `CAMERA2_INVERT_PAN` (padrão `1`) inverte as setas ◀/▶ como na câmera 1. Use `0` se ela girar ao contrário.
 
-Câmera 2 medida em 16/11/2026: XM (mesmo fabricante), `192.168.1.11`, H.264 2304×2592 (principal) e 640×720 (sub), 12 fps nos dois streams, **inclusive com as duas câmeras abertas ao mesmo tempo**. Com as duas ao vivo, o container usou cerca de 36% de 1 núcleo e 150 MB de RAM.
+Câmera 2 medida em 16/11/2026: XM (mesmo fabricante), H.264 2304×2592 (principal) e 640×720 (sub), 12 fps nos dois streams, **inclusive com as duas câmeras abertas ao mesmo tempo**. Com as duas ao vivo, o container usou cerca de 36% de 1 núcleo e 150 MB de RAM.
+
+## Webcam (opcional, só visualização)
+
+Se `WEBCAM_URL` (ex.: `http://192.168.1.12:3010`) e `WEBCAM_PASSWORD` estiverem no `.env`, o seletor ganha o botão **Webcam**, e "Ambas" passa a se chamar **1 + 2**.
+
+- A webcam é o app `webcam` (Orange Pi), que exige senha. O navegador não manda o cookie de lá para cá. Por isso este servidor faz o login e repassa o MJPEG em `/webcam/video_feed`, `/webcam/snapshot.jpg` e `/webcam/api/video_status`.
+- `WEBCAM_PROFILE` (padrão `media`, 1280×720 10 fps) escolhe o perfil do app webcam: `economia`, `baixa`, `media`, `alta` ou `original`.
+- `WEBCAM_LIGHT_URL` (opcional): URL que liga a luz do quarto. Com ela, aparece um botão de lâmpada sobre o vídeo sempre que a webcam estiver na tela; o servidor chama a URL (POST) e a página avisa se respondeu 200 ou não.
+- Na webcam, os cartões de PTZ, qualidade e status ficam escondidos.
+- **Atenção:** este app não tem login. Quem abre a porta 3000 vê a webcam sem a senha dela.
+
+## Detecção de pessoas (câmera 1)
+
+No card **Pessoas na frente**, desenhe a área no vídeo e salve. Quem entra nela gera uma foto (a próxima, depois de 10 s vazia; tempos ajustáveis). Quem fica 2 s gera também **um** aviso no celular (o próximo, depois de 60 s vazia).
+
+- Usa os quadros do ffmpeg do app (não abre outra conexão). Sem ninguém assistindo, o vídeo **não pausa** enquanto a detecção estiver ligada: cai para o substream a 2 fps e volta ao perfil escolhido quando alguém abre a página.
+- Só a região da área é recortada e analisada (YOLOX-tiny, 1 thread). Com a imagem parada, a IA roda só a cada 5 s.
+- `data/detect.json` guarda a área e a pasta das fotos. As fotos ficam em `/mnt/ssd/camera-deteccao` por 30 dias, ajustável (expurgo de hora em hora, só arquivos com nome de detecção).
+- A página inicial mostra as 9 fotos mais novas; a aba **Detecções** mostra todas, com 24 por página. Lá também se troca a pasta, sempre dentro de `/mnt/ssd` (único disco montado no contêiner); as fotos vão junto.
+- **Opções da detecção** (mesma aba): certeza mínima, tempo parado, intervalo entre avisos e fotos, dias guardados, aviso no celular, aviso com prioridade ou simples, espera até o alarme, horário de silêncio do alarme, horário dos avisos. Limites em `LIMITS` no `detect.py`.
+- **Testar aviso** manda um aviso na hora, ignorando horário e liga/desliga.
+- A pasta não é recriada sozinha: se o SSD não montar, a foto se perde (com `ERRO` no log), mas o aviso no celular sai do mesmo jeito.
+- **Ver área no vídeo** desenha a área salva sobre a câmera 1 (tracejada em vermelho se a câmera saiu da posição).
+- O log usa `AVISO:` e `ERRO:` para a central de alertas (`/opt/applications/alertas`, porta 8100) registrar cada visita e cada falha.
+- Salvar a área grava também a posição da câmera (preset ONVIF `30`, na própria câmera). Se ela girar, a página avisa e **Voltar à posição** a leva de volta (folga mecânica medida: até 7 px na horizontal e 15 px na vertical, em 640×360; deixe margem na área). Durante a volta (10 s), setas, "parar", redesenho e detecção ficam travados para todos. Só a lente de baixo gira; uma área na imagem de cima não sai do lugar.
+- O aviso sai pelo **Android Nexus** (`/opt/applications/android-nexus`, `POST http://127.0.0.1:47421/local/alerta`): notificação com a foto, OK e Abrir câmera; no modo prioridade, alarme de 20 s se ninguém responder em 30 s (app 0.5.0; no 0.4.1 o alarme toca na hora), pela rede de casa ou pela Tailscale. O app confirma o recebimento; sem confirmação em 15 s sai um `ERRO` no log. `DETECT_NEXUS_URL` muda o endereço.
 
 ## Perfis de qualidade
 
@@ -97,6 +163,15 @@ Trocar o perfil reinicia o ffmpeg, vale para todos os espectadores e é salvo em
 | `/api/video_mode` | GET/POST | Lê ou altera `{engine, legacy_mode, new_mode, fps}` |
 | `/api/move/<up\|down\|left\|right\|zoom_in\|zoom_out>` | POST | `{"speed": 0.05–1}` movimento contínuo |
 | `/api/stop` | POST | Para o PTZ |
+| `/api/detect` | GET/POST | Estado da detecção; POST altera `{enabled, area}` (pontos de 0 a 1) |
+| `/api/detect/return` | POST | Volta a câmera à posição salva com a área |
+| `/api/detections?page=N` | GET | Todas as fotos, mais novas primeiro, 24 por página |
+| `/api/detect/options` | POST | Opções da detecção |
+| `/api/detect/test` | POST | Manda um aviso de teste ao celular |
+| `/api/imaging` | GET/POST | Imagem da câmera por ONVIF; POST aplica `{key, value}` (também em `/cam2`) |
+| `/api/cameras` | POST | Nome e sentido das setas: `{base, name, invert_pan}` (fica em `data/cameras.json`) |
+| `/api/detections/folder` | POST | Troca a pasta das fotos: `{folder}` |
+| `/detections/<arquivo>` | GET | Foto de uma detecção |
 | `/health` | GET | Métricas: starts, restarts, kills forçados, watchdog, ONVIF, FPS medido |
 
 As setas ◀/▶ da tela são **invertidas de propósito** em relação ao ONVIF por causa da montagem da câmera (`SCREEN_TO_PTZ` no `index.html`).
@@ -178,8 +253,6 @@ O lado do navegador **não** é o gargalo: a conexão MJPEG continua aberta dura
 | 4 | `HEALTHY_RUN_SECONDS` de 60 para 10 | `app.py` | quedas a cada 30 a 50 s faziam a espera subir até 30 s | volta para 2 s depois de 10 s de stream saudável |
 
 A 1ª tentativa continua com espera de 2 s, não imediata, para dar tempo à câmera de liberar a sessão anterior.
-
-Backup anterior às correções: `camera-backup-before-stop-fix-2026-11-01_21-14-52.tar.gz`.
 
 ### Pendente (opcional)
 

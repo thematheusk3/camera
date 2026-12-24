@@ -11,7 +11,9 @@ import time
 from collections import deque
 from pathlib import Path
 
+import requests
 from flask import (
+    Blueprint,
     Flask,
     render_template,
     Response,
@@ -22,6 +24,8 @@ from flask import (
 from onvif import ONVIFCamera
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 from zeep.transports import Transport
+
+import detect
 
 
 # ============================================================
@@ -40,12 +44,12 @@ def env_bool(name, default):
     return value.strip().lower() not in ("0", "false", "no", "off", "nao", "não")
 
 
-CAMERA_IP = os.getenv("CAMERA_IP", "192.168.1.10")
 ONVIF_PORT = int(os.getenv("CAMERA_ONVIF_PORT", "8899"))
 # Credenciais e URLs com senha vêm só do .env (nunca com valor padrão no código).
-_missing = [k for k in ("CAMERA_USER", "CAMERA_PASSWORD", "CAMERA_RTSP") if not os.getenv(k)]
+_missing = [k for k in ("CAMERA_IP", "CAMERA_USER", "CAMERA_PASSWORD", "CAMERA_RTSP") if not os.getenv(k)]
 if _missing:
     sys.exit(f"Faltam variáveis no .env: {', '.join(_missing)}")
+CAMERA_IP = os.environ["CAMERA_IP"]
 USERNAME = os.environ["CAMERA_USER"]
 PASSWORD = os.environ["CAMERA_PASSWORD"]
 RTSP_URL = os.environ["CAMERA_RTSP"]
@@ -162,7 +166,7 @@ class QuietPollingFilter(logging.Filter):
 
     def filter(self, record):
         message = record.getMessage()
-        return "/api/video_status" not in message
+        return "/api/video_status" not in message and "GET /api/detect " not in message
 
 
 logging.getLogger("werkzeug").addFilter(QuietPollingFilter())
@@ -215,6 +219,17 @@ def validate_video_settings(data):
     return {key: data[key] for key in DEFAULT_VIDEO_SETTINGS}
 
 
+def write_json(path, data):
+    # grava num temporário e troca: queda de energia não deixa o arquivo pela metade
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("w") as saved:
+        json.dump(data, saved, ensure_ascii=False, indent=2)
+        saved.flush()
+        os.fsync(saved.fileno())
+    os.replace(temporary, path)
+
+
 def load_video_settings():
     try:
         return validate_video_settings(json.loads(SETTINGS_PATH.read_text()))
@@ -259,6 +274,37 @@ def get_video_config(settings=None):
         "fast_scale": mode["fast_scale"],
         "source": mode["source"] if RTSP_SUB_URL else "main",
     }
+
+
+# Só a detecção usando o vídeo: leve o bastante para ficar ligado 24 h.
+DETECT_VIDEO = {
+    "name": "Detecção", "width": 640, "fps": 2, "quality": 5,
+    "low_latency": False, "no_upscale": True, "source": "sub",
+}
+
+
+def detect_active():
+    """A câmera 1 troca por detect.active no START; na cópia da câmera 2 fica desligada."""
+    return False
+
+
+def ptz_locked(stopping=False):
+    """A câmera 1 troca no START: trava os controles enquanto ela volta à posição."""
+    return False
+
+
+PTZ_LOCKED = {"ok": False, "error": "A câmera está voltando à posição. Espere terminar."}
+
+
+def on_ptz_move():
+    """A câmera 1 troca por detect.camera_moved no START."""
+
+
+def wanted_video():
+    """Configuração que o ffmpeg deve usar agora; None = pausar."""
+    if viewers_present() or not IDLE_PAUSE:
+        return get_video_config()
+    return DETECT_VIDEO if detect_active() else None
 
 
 def video_settings_payload():
@@ -728,7 +774,9 @@ def ffmpeg_worker():
         # PAUSA SEM ESPECTADORES
         # ====================================================
 
-        if IDLE_PAUSE and not viewers_present():
+        config = wanted_video()
+
+        if config is None:
             if stream_state != "paused":
                 print("Sem espectadores. Stream pausado.", flush=True)
                 set_stream_state("paused")
@@ -737,8 +785,6 @@ def ffmpeg_worker():
             viewer_wakeup.clear()
             continue
 
-        settings = get_video_settings()
-        config = get_video_config(settings)
         command = get_ffmpeg_command(config)
 
         print(
@@ -806,13 +852,9 @@ def ffmpeg_worker():
                     print("Reinício de vídeo solicitado.", flush=True)
                     break
 
-                if get_video_settings() != settings:
+                if wanted_video() != config:
                     reason = "settings"
                     print("Modo de vídeo mudou.", flush=True)
-                    break
-
-                if IDLE_PAUSE and not viewers_present():
-                    reason = "idle"
                     break
 
                 chunk = process.stdout.read(65536)
@@ -1334,13 +1376,7 @@ def api_set_video_mode():
             return jsonify(ok=False, error=str(error)), 400
         changed = candidate != previous
         try:
-            SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-            temporary = SETTINGS_PATH.with_suffix(".tmp")
-            with temporary.open("w") as saved:
-                json.dump(candidate, saved, ensure_ascii=False, indent=2)
-                saved.flush()
-                os.fsync(saved.fileno())
-            os.replace(temporary, SETTINGS_PATH)
+            write_json(SETTINGS_PATH, candidate)
         except OSError:
             app.logger.exception("Falha salvando configuração de vídeo")
             return jsonify(ok=False, error="Não foi possível salvar a configuração."), 500
@@ -1390,6 +1426,81 @@ def parar():
     ptz_call(action)
 
 
+# Posição da área de detecção, guardada na própria câmera (1 e 100 já existiam lá).
+DETECT_PRESET = "30"
+
+
+def salvar_posicao():
+    ptz_call(lambda: ptz.SetPreset({
+        "ProfileToken": profile.token, "PresetName": "garagem", "PresetToken": DETECT_PRESET}))
+
+
+def voltar_posicao():
+    # a câmera às vezes para de responder por alguns segundos após muitos toques nas setas
+    for attempt in (1, 2, 3):
+        try:
+            return ptz_call(lambda: ptz.GotoPreset({
+                "ProfileToken": profile.token, "PresetToken": DETECT_PRESET}))
+        except Exception:
+            if attempt == 3:
+                raise
+            time.sleep(ONVIF_RECONNECT_MIN_INTERVAL)
+
+
+# ============================================================
+# IMAGEM DA CÂMERA (brilho, modo noturno...), guardada na própria câmera
+# ============================================================
+
+IMAGING_LEVELS = ("Brightness", "Contrast", "ColorSaturation", "Sharpness")
+IMAGING_MODES = {
+    "IrCutFilter": ("AUTO", "ON", "OFF"),
+    "WideDynamicRange": ("OFF", "ON"),
+    "BacklightCompensation": ("OFF", "ON"),
+}
+
+
+def imaging(change=None):
+    """Lê os ajustes de imagem; com change = (nome, valor), aplica antes."""
+    result = {}
+
+    def action():
+        service = cam.create_imaging_service()
+        source = {"VideoSourceToken": profile.VideoSourceConfiguration.SourceToken}
+        if change:
+            key, value = change
+            if key in ("WideDynamicRange", "BacklightCompensation"):
+                level = service.GetImagingSettings(source)[key].Level
+                value = {"Mode": value, "Level": level}
+            service.SetImagingSettings({**source, "ImagingSettings": {key: value}, "ForcePersistence": True})
+        now, limits = service.GetImagingSettings(source), service.GetOptions(source)
+        result["levels"] = {k: {"value": now[k], "min": limits[k].Min, "max": limits[k].Max}
+                            for k in IMAGING_LEVELS if now[k] is not None and limits[k] is not None}
+        result["modes"] = {k: now[k] if isinstance(now[k], str) else now[k].Mode
+                           for k in IMAGING_MODES if now[k] is not None}
+
+    ptz_call(action)
+    return result
+
+
+@app.route("/api/imaging", methods=["GET", "POST"])
+def api_imaging():
+    change = None
+    if request.method == "POST":
+        data = request.get_json(silent=True)
+        key, value = (data.get("key"), data.get("value")) if isinstance(data, dict) else (None, None)
+        level = key in IMAGING_LEVELS and type(value) in (int, float) and 0 <= value <= 100
+        if not level and not (isinstance(key, str) and value in IMAGING_MODES.get(key, ())):
+            return jsonify(ok=False, error="Ajuste inválido."), 400
+        change = (key, value)
+    try:
+        response = jsonify(ok=True, **imaging(change))
+    except Exception as error:
+        print(f"Imagem: a câmera não respondeu: {error}", flush=True)
+        return jsonify(ok=False, error="A câmera não respondeu. Tente de novo."), 502
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.route("/api/move/<direction>", methods=["POST"])
 def api_move(direction):
     data = request.get_json(silent=True) or {}
@@ -1413,8 +1524,12 @@ def api_move(direction):
     if direction not in moves:
         return jsonify({"ok": False, "error": "Direção inválida."}), 400
 
+    if ptz_locked():
+        return jsonify(PTZ_LOCKED), 409
+
     try:
         mover(**moves[direction])
+        on_ptz_move()
 
         return jsonify({"ok": True, "direction": direction, "speed": speed})
 
@@ -1426,6 +1541,9 @@ def api_move(direction):
 
 @app.route("/api/stop", methods=["POST"])
 def api_stop():
+    if ptz_locked(stopping=True):
+        return jsonify(PTZ_LOCKED), 409
+
     try:
         parar()
 
@@ -1539,6 +1657,241 @@ def load_camera2():
     return module
 
 
+# ============================================================
+# WEBCAM (opcional, só visualização)
+# ============================================================
+# A webcam roda em outro servidor (app "webcam", protegido por senha). O
+# navegador não manda o cookie de lá para cá, então este servidor faz o
+# login e repassa o MJPEG. Rotas em /webcam/...
+
+WEBCAM_URL = os.getenv("WEBCAM_URL", "").strip().rstrip("/")
+WEBCAM_PASSWORD = os.getenv("WEBCAM_PASSWORD", "")
+# perfil do app webcam: economia, baixa, media, alta ou original
+WEBCAM_PROFILE = os.getenv("WEBCAM_PROFILE", "media").strip()
+# URL que liga a luz do quarto (botão junto da webcam); tem token, fica só no .env
+WEBCAM_LIGHT_URL = os.getenv("WEBCAM_LIGHT_URL", "").strip()
+
+webcam = Blueprint("webcam", __name__, url_prefix="/webcam")
+webcam_http = requests.Session()
+webcam_login_lock = threading.Lock()
+WEBCAM_ERRORS = (requests.RequestException, RuntimeError)
+WEBCAM_STATES = {"ok": "live", "inativa": "starting", "sem_sinal": "retrying"}
+webcam_last_status = None  # só loga quando o status muda, para não repetir a cada consulta da página
+
+
+def webcam_log(message):
+    print(time.strftime("[webcam %d/%m %H:%M:%S] ") + message, flush=True)
+
+
+def webcam_get(path, **kwargs):
+    url = WEBCAM_URL + path
+    response = webcam_http.get(url, allow_redirects=False, timeout=(5, 15), **kwargs)
+    if response.status_code in (302, 401):  # sem sessão ou sessão expirada
+        response.close()
+        with webcam_login_lock:
+            login = webcam_http.post(WEBCAM_URL + "/login", data={"password": WEBCAM_PASSWORD},
+                                     allow_redirects=False, timeout=5)
+        if login.status_code != 302:
+            raise RuntimeError(f"login na webcam falhou (HTTP {login.status_code})")
+        response = webcam_http.get(url, allow_redirects=False, timeout=(5, 15), **kwargs)
+    if response.status_code != 200:
+        response.close()
+        raise RuntimeError(f"webcam respondeu HTTP {response.status_code}")
+    return response
+
+
+@webcam.route("/video_feed")
+def webcam_feed():
+    try:
+        upstream = webcam_get(f"/stream/{WEBCAM_PROFILE}", stream=True)
+    except WEBCAM_ERRORS as error:
+        webcam_log(f"não abriu o stream: {error}")
+        return jsonify(ok=False, error=str(error)), 502
+
+    def relay():
+        try:
+            yield from upstream.iter_content(chunk_size=None)
+        except requests.RequestException as error:
+            webcam_log(f"stream caiu no meio: {error}")
+            raise  # mantém a conexão quebrada para a página reconectar
+        finally:
+            upstream.close()  # navegador saiu: libera a webcam também
+
+    return Response(relay(), content_type=upstream.headers["Content-Type"],
+                    headers={"Cache-Control": "no-store"})
+
+
+@webcam.route("/snapshot.jpg")
+def webcam_snapshot():
+    try:
+        upstream = webcam_get("/snapshot.jpg")
+    except WEBCAM_ERRORS as error:
+        webcam_log(f"snapshot falhou: {error}")
+        return jsonify(ok=False, error=str(error)), 502
+
+    response = Response(upstream.content, mimetype="image/jpeg")
+    response.headers["Cache-Control"] = "no-store"
+    if request.args.get("download"):
+        name = time.strftime("webcam-%Y-%m-%d_%H-%M-%S.jpg")
+        response.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+@webcam.route("/api/video_status")
+def webcam_status():
+    # Só o que a página usa para o aviso sobre o vídeo; falha vira "retrying" com o motivo.
+    global webcam_last_status
+    try:
+        camera = webcam_get("/api/status").json()["camera"]
+        data = {"state": WEBCAM_STATES.get(camera, "retrying"), "last_error": "webcam sem sinal"}
+        status = f"câmera {camera}"
+    except (*WEBCAM_ERRORS, ValueError, KeyError) as error:
+        data = {"state": "retrying", "last_error": str(error)}
+        status = f"erro: {error}"
+    if status != webcam_last_status:
+        webcam_log(f"status: {webcam_last_status} -> {status}")
+        webcam_last_status = status
+    response = jsonify(data)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@webcam.route("/api/light", methods=["POST"])
+def webcam_light():
+    # Chamado pelo servidor: o navegador não leria o status de outro domínio (CORS).
+    try:
+        code = requests.post(WEBCAM_LIGHT_URL, timeout=(5, 10)).status_code
+    except requests.RequestException as error:
+        webcam_log(f"luz falhou: {error}")
+        return jsonify({"ok": False, "error": str(error)}), 502
+    webcam_log(f"luz acionada: HTTP {code}")  # para cruzar com quedas da webcam
+    return jsonify({"ok": code == 200, "status": code})
+
+
+# ============================================================
+# ATALHOS (6 botões que fazem um GET/POST, ex.: ligar luzes)
+# ============================================================
+# O servidor faz a chamada: o navegador não leria a resposta de outro domínio
+# (CORS). Configurados pela página e salvos em data/buttons.json.
+# shortcut: qualquer um na rede pode apontar os botões para qualquer URL
+# (mesmo risco aceito de não ter login); exigir login se sair da LAN.
+
+BUTTONS_PATH = SETTINGS_PATH.with_name("buttons.json")
+BUTTONS_COUNT = 6
+EMPTY_BUTTON = {"name": "", "icon": "💡", "method": "POST", "url": ""}
+# nome e sentido das setas por câmera (chave = base da rota), por cima do padrão
+CAMERAS_PATH = SETTINGS_PATH.with_name("cameras.json")
+camera_names = Blueprint("camera_names", __name__)
+camera_names_lock = threading.Lock()
+
+
+def load_camera_names():
+    try:
+        saved = json.loads(CAMERAS_PATH.read_text())
+        for camera in CAMERAS:
+            camera.update(saved.get(camera["base"], {}))
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, AttributeError, TypeError) as error:
+        print(f"Nomes das câmeras não carregados: {error}", flush=True)
+
+
+@camera_names.route("/api/cameras", methods=["POST"])
+def api_set_camera():
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    camera = next((c for c in CAMERAS if c["base"] == data.get("base") and not c.get("view_only")), None)
+    name = data.get("name")
+    if camera is None or type(data.get("invert_pan")) is not bool or not isinstance(name, str) \
+            or not 1 <= len(name.strip()) <= 20:
+        return jsonify(ok=False, error="Use um nome de 1 a 20 letras."), 400
+    change = {"name": name.strip(), "invert_pan": data["invert_pan"]}
+    with camera_names_lock:
+        try:
+            # parte do arquivo: não perde a câmera 2 se ela estiver fora do .env no momento
+            saved = json.loads(CAMERAS_PATH.read_text()) if CAMERAS_PATH.exists() else {}
+            write_json(CAMERAS_PATH, saved | {camera["base"]: change})
+        except (OSError, ValueError) as error:
+            print(f"ERRO: câmera não salva: {error}", flush=True)
+            return jsonify(ok=False, error="Não foi possível salvar."), 500
+        camera.update(change)
+    return jsonify(ok=True)
+
+
+buttons = Blueprint("buttons", __name__)
+buttons_lock = threading.Lock()
+
+
+def validate_buttons(data):
+    if not isinstance(data, list) or len(data) != BUTTONS_COUNT:
+        raise ValueError(f"Envie os {BUTTONS_COUNT} botões.")
+    clean = []
+    for n, item in enumerate(data, 1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Botão {n} inválido.")
+        button = {k: str(item.get(k, "")).strip() for k in EMPTY_BUTTON}
+        if len(button["name"]) > 30 or len(button["icon"]) > 8:
+            raise ValueError(f"Botão {n}: nome ou ícone grande demais.")
+        if button["method"] not in ("GET", "POST"):
+            raise ValueError(f"Botão {n}: método deve ser GET ou POST.")
+        if button["url"] and not re.match(r"https?://[^\s/]+", button["url"]):
+            raise ValueError(f"Botão {n}: a URL deve começar com http:// ou https://")
+        if button["url"] and not button["name"]:
+            raise ValueError(f"Botão {n}: dê um nome.")
+        clean.append(button)
+    return clean
+
+
+def load_buttons():
+    try:
+        return validate_buttons(json.loads(BUTTONS_PATH.read_text()))
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as error:
+        print(f"Atalhos não carregados: {error}", flush=True)
+    return [EMPTY_BUTTON.copy() for _ in range(BUTTONS_COUNT)]
+
+
+@buttons.route("/api/buttons", methods=["GET"])
+def api_get_buttons():
+    with buttons_lock:
+        response = jsonify(load_buttons())
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@buttons.route("/api/buttons", methods=["POST"])
+def api_set_buttons():
+    try:
+        data = validate_buttons(request.get_json(silent=True))
+    except ValueError as error:
+        return jsonify(ok=False, error=str(error)), 400
+    with buttons_lock:
+        try:
+            write_json(BUTTONS_PATH, data)
+        except OSError:
+            app.logger.exception("Falha salvando atalhos")
+            return jsonify(ok=False, error="Não foi possível salvar os atalhos."), 500
+    return jsonify(ok=True, buttons=data)
+
+
+@buttons.route("/api/buttons/<int:index>", methods=["POST"])
+def api_press_button(index):
+    with buttons_lock:
+        items = load_buttons()
+    if not 0 <= index < BUTTONS_COUNT or not items[index]["url"]:
+        return jsonify(ok=False, error="Botão não configurado."), 404
+    button = items[index]
+    try:
+        code = requests.request(button["method"], button["url"], timeout=(5, 10)).status_code
+    except requests.RequestException as error:
+        # só o tipo: a mensagem traz a URL com o token
+        print(f"Atalho {button['name']}: falhou ({type(error).__name__})", flush=True)
+        return jsonify(ok=False, error=f"sem resposta ({type(error).__name__})"), 502
+    print(f"Atalho {button['name']}: HTTP {code}", flush=True)
+    return jsonify(ok=200 <= code < 300, status=code)
+
+
 def try_onvif(module):
     try:
         module.conectar_onvif()
@@ -1588,6 +1941,13 @@ if __name__ == "__main__":
     # INICIAR UM ÚNICO FFMPEG + WATCHDOG
     # ========================================================
 
+    detect.start(lambda: (latest_frame, latest_frame_time), SETTINGS_PATH.parent, write_json,
+                 salvar_posicao, voltar_posicao)
+    app.register_blueprint(detect.routes)
+    detect_active = detect.active
+    on_ptz_move = detect.camera_moved
+    ptz_locked = lambda stopping=False: detect.turning() if stopping else detect.returning() > 0
+
     start_video_worker()
     start_video_watchdog()
 
@@ -1608,6 +1968,19 @@ if __name__ == "__main__":
         threading.Thread(target=try_onvif, args=(camera2,), daemon=True).start()
         camera2.start_video_worker()
         camera2.start_video_watchdog()
+
+    app.register_blueprint(buttons)
+
+    if WEBCAM_URL and WEBCAM_PASSWORD:
+        print(f"Webcam: {WEBCAM_URL} · perfil {WEBCAM_PROFILE}", flush=True)
+        app.register_blueprint(webcam)
+        CAMERAS.append({"name": "Webcam", "base": "/webcam", "invert_pan": False, "view_only": True,
+                        "light": bool(WEBCAM_LIGHT_URL)})
+    elif WEBCAM_URL:
+        print("Webcam ignorada: falta WEBCAM_PASSWORD", flush=True)
+
+    load_camera_names()
+    app.register_blueprint(camera_names)
 
     # ========================================================
     # ENCERRAMENTO LIMPO (docker stop / deploy)

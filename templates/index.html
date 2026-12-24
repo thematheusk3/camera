@@ -3,28 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="description" content="Câmeras da casa ao vivo: assistir, mover, trocar a qualidade e acionar os atalhos.">
+<meta name="theme-color" content="#0e1218">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Câmera">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📹</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9edf5' stroke-width='2.2' stroke-linejoin='round'><path d='M3 7h12v10H3zM15 10l6-3v10l-6-3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <title>Câmera</title>
 <style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind (deal 1/3, seed home-security-camera-console-1a06·e8324468·2026-12-12·r0) · redesign: full
+ * nav: kept, a top bar with the wordmark and the live chip · signature: the PTZ board, square cells you hold to move, the speed as an amber figure · states: loading, error, empty, full · wayfind: night, softened at the owner's request (rounded corners, hairlines, Manrope instead of the mono)
+ * axes: dark/mono/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app screen keeps its shell by design; the change lives in the ruled panel, the board and the inverted choice cells */
+/* Hallmark · waive 39b · Atalhos tiles at 64px, the icon over its name · a thumb lands on the right atalho without aiming, phone in one hand */
+/* Hallmark · answered F4 · one filled primary (Salvar); the cells, pad and video tools are controls of a console, not competing calls to action */
+/* Hallmark · reworded "Atalhos Editar" to "Atalhos" · the Editar button moved out of the h2 into the section head, same id and handler */
+/* Hallmark · dismissed render · the file render throws on the Jinja {{ cameras|tojson }} placeholder; the served page renders clean */
+
+/* ============================================================
+   TOKENS (Wayfind, colourway night)
+   ============================================================ */
+
 :root {
-    --bg: #0b0d12;
-    --surface: #141821;
-    --surface-2: #1c2130;
-    --surface-3: #252b3d;
-    --border: #262c3b;
-    --text: #e8ebf2;
-    --muted: #8b93a7;
-    --accent: #3b82f6;
-    --ok: #22c55e;
-    --warn: #f59e0b;
-    --bad: #ef4444;
-    --idle: #94a3b8;
-    --radius: 14px;
+    color-scheme: dark;
+    --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+    --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-micro: 120ms; --dur-short: 220ms;
+    --z-raised: 10; --z-sticky: 200; --z-modal: 400; --z-toast: 500;
+
+    --color-paper: oklch(15% 0.012 262);
+    --color-paper-2: oklch(18.5% 0.013 262);
+    --color-paper-3: oklch(22.5% 0.014 262);
+    --color-paper-4: oklch(27% 0.015 262);
+    --color-ink: oklch(96% 0.005 250);
+    --color-ink-2: oklch(84% 0.01 255);
+    --color-muted: oklch(70% 0.016 258);
+    --color-rule: oklch(31% 0.014 262);
+    --color-rule-2: oklch(40% 0.014 262);
+    --color-on-ink: oklch(15% 0.012 262);
+    --color-on-ink-muted: oklch(38% 0.014 262);
+    --color-accent: oklch(64% 0.2 264);
+    --color-accent-2: oklch(81% 0.16 82);
+    --color-accent-ink: oklch(13% 0.012 262);
+    --color-focus: oklch(66% 0.2 264);
+    --color-error: oklch(68% 0.19 27);
+    --color-error-fill: oklch(55% 0.2 27);
+    --color-error-ink: oklch(98% 0.005 27);
+    --color-video: oklch(9% 0.01 262);
+    --color-plate: oklch(13% 0.012 262 / 0.86);
+    --color-scrim: oklch(9% 0.01 262 / 0.6);
+    --color-on-video: oklch(97% 0.004 250);
+    --color-on-video-muted: oklch(82% 0.01 255);
+
+    --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --rule-hair: 1px; --rule-bar: 2px;
+    --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --radius-pill: 999px;
+    --color-accent-soft: oklch(64% 0.2 264 / 0.16);
+    --color-error-soft: oklch(55% 0.2 27 / 0.22);
     --topbar: 56px;
     --safe-t: env(safe-area-inset-top, 0px);
     --safe-b: env(safe-area-inset-bottom, 0px);
@@ -33,18 +73,43 @@
     --ar: 1.7778;
 }
 
-* { box-sizing: border-box; }
+/* ============================================================
+   BASE
+   ============================================================ */
 
-html, body {
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-rule-2) var(--color-paper); }
+
+body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+    caret-color: var(--color-accent);
 }
 
-button, select { font: inherit; color: inherit; }
+::selection { background: var(--color-accent-2); color: var(--color-on-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h2 { margin: 0; font-size: var(--text-md); font-weight: 700; line-height: 1.2; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+    *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
 
 /* ============================================================
    TOPO
@@ -52,52 +117,56 @@ button, select { font: inherit; color: inherit; }
 
 .topbar {
     height: calc(var(--topbar) + var(--safe-t));
-    padding: var(--safe-t) calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l));
+    padding: var(--safe-t) calc(var(--space-md) + var(--safe-r)) 0 calc(var(--space-md) + var(--safe-l));
     display: flex;
     align-items: center;
-    gap: 12px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
+    gap: var(--space-sm);
+    background: var(--color-paper);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 
-.brand { font-weight: 650; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.brand { font-weight: 800; font-size: var(--text-lg); letter-spacing: -0.01em; }
 
+/* chip de estado ao vivo */
 .pill {
     margin-left: auto;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--muted);
-    font-size: 13px;
+    gap: var(--space-xs);
+    min-height: 32px;
+    padding: 0 var(--space-sm);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-2);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
     white-space: nowrap;
 }
 
-.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); flex: none; }
-.dot.ok { background: var(--ok); animation: pulse 2s infinite; }
-.dot.warn { background: var(--warn); }
-.dot.bad { background: var(--bad); }
+.pill.ok { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-ink); }
+.pill.warn { border-color: var(--color-accent-2); }
+.pill.bad { border-color: var(--color-error); }
 
-@keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); }
-    70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-}
+/* o ponto só aparece como estado da transmissão, na plaqueta do vídeo */
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-muted); flex: none; }
+.dot.ok { background: var(--color-accent); }
+.dot.warn { background: var(--color-accent-2); }
+.dot.bad { background: var(--color-error); }
 
 /* ============================================================
    LAYOUT
    ============================================================ */
 
-.layout {
-    display: grid;
-    gap: 16px;
-    padding: 16px calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
-    margin: 0 auto;
-}
+.layout { display: grid; margin: 0 auto; }
 
-.stage { min-width: 0; display: flex; align-items: center; justify-content: center; }
+.stage {
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--space-md) calc(var(--space-md) + var(--safe-r)) var(--space-md) calc(var(--space-md) + var(--safe-l));
+}
 
 /* ============================================================
    VÍDEO
@@ -107,9 +176,9 @@ button, select { font: inherit; color: inherit; }
     position: relative;
     width: 100%;
     aspect-ratio: var(--ar);
-    background: #000;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    background: var(--color-video);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-lg);
     overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
@@ -128,71 +197,121 @@ button, select { font: inherit; color: inherit; }
 
 .video-box img.empty { visibility: hidden; }
 
-/* selo AO VIVO */
+/* plaqueta com câmera e estado */
 .badge {
     position: absolute;
-    top: 12px;
-    left: 12px;
+    top: var(--space-sm);
+    left: var(--space-sm);
     z-index: 3;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 5px 10px;
-    border-radius: 8px;
-    background: rgba(0, 0, 0, .55);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+    gap: var(--space-xs);
+    padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--radius-pill);
+    background: var(--color-plate);
+    color: var(--color-on-video);
+    font-size: var(--text-sm);
+    font-weight: 600;
 }
 
-/* infos discretas embaixo à esquerda */
+/* resolução e fps embaixo à esquerda */
 .meta {
     position: absolute;
-    left: 12px;
-    bottom: 10px;
+    left: var(--space-sm);
+    bottom: var(--space-sm);
     z-index: 3;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, .45);
-    color: #cbd2e1;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    padding: var(--space-3xs) var(--space-xs);
+    border-radius: var(--radius-sm);
+    background: var(--color-plate);
+    color: var(--color-on-video-muted);
+    font-size: var(--text-xs);
 }
 
-/* barra de ferramentas */
 .tools {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: var(--space-sm);
+    right: var(--space-sm);
     z-index: 4;
     display: flex;
-    gap: 8px;
+    gap: var(--space-2xs);
 }
 
 .icon-btn {
-    width: 42px;
-    height: 42px;
+    position: relative;
+    width: 40px;
+    height: 40px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: none;
-    border-radius: 10px;
-    background: rgba(15, 18, 26, .65);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    color: #fff;
-    cursor: pointer;
+    border: var(--rule-hair) solid transparent;
+    border-radius: var(--radius);
+    background: var(--color-plate);
+    color: var(--color-on-video);
     text-decoration: none;
-    transition: background .12s;
+    transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.icon-btn:hover { background: rgba(40, 46, 64, .9); }
-.icon-btn:active { background: var(--accent); }
+.icon-btn::after { content: ""; position: absolute; inset: -4px; }
+.icon-btn:hover { background: var(--color-paper-4); }
+.icon-btn:active { background: var(--color-accent); color: var(--color-accent-ink); }
+.icon-btn.active { border-color: var(--color-accent); }
+.icon-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .icon-btn svg { width: 20px; height: 20px; }
-.icon-btn.active { background: rgba(59, 130, 246, .75); }
+
+/* desenho da área de detecção: fica abaixo dos botões */
+.area-draw { position: absolute; z-index: 3; cursor: crosshair; touch-action: none; }
+.area-draw polygon { fill: var(--color-accent-soft); stroke: var(--color-accent-2); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.area-draw path { stroke: var(--color-accent-2); stroke-width: 12px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.detect-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+.area-draw.view { pointer-events: none; }
+.area-draw.view path { display: none; }
+.area-draw.stale polygon { stroke: var(--color-error); stroke-dasharray: 8 6; }
+.detect-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); margin: var(--space-sm) 0; }
+.detect-photos a { color: var(--color-muted); font-size: var(--text-xs); text-align: center; text-decoration: none; }
+/* a câmera empilha duas lentes: a miniatura mostra só a lente da área */
+.detect-photos img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: bottom; border-radius: var(--radius-sm); background: var(--color-paper-3); }
+a.link-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.link-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.link-btn[aria-pressed=true] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+
+/* linhas de ajuste: rótulo à esquerda, controle à direita */
+.set-form { display: grid; gap: var(--space-sm); }
+#imagingRows { margin-top: var(--space-md); }
+.set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs) var(--space-sm); min-height: 44px; font-size: var(--text-sm); }
+.set-row small { display: block; color: var(--color-muted); font-size: var(--text-xs); }
+.set-row > span { flex: 1 1 10rem; }
+.set-row input:not([type=range], [type=checkbox]) { height: 40px; min-width: 0; padding: 0 var(--space-xs); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-sm); background: var(--color-paper); }
+.set-row input[type=number] { width: 6rem; }
+.set-row input[type=text] { flex: 1 1 9rem; }
+.set-row input[type=checkbox] { width: 24px; height: 24px; margin: 0; accent-color: var(--color-accent); }
+.set-row output { color: var(--color-accent-2); font-weight: 700; }
+.set-row select { max-width: 100%; }
+@media (min-width: 900px) { .gallery .set-form { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-xl); } }
+
+/* ============================================================
+   ABA DETECÇÕES E FOTO AMPLIADA
+   ============================================================ */
+
+.tabs { display: flex; gap: var(--space-2xs); }
+.tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-pill); color: var(--color-muted); font-size: var(--text-sm); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { background: var(--color-paper-3); }
+.tabs a[aria-current=page] { background: var(--color-paper-3); color: var(--color-ink); }
+
+.gallery { display: grid; gap: var(--space-md); max-width: 1440px; margin: 0 auto; padding: var(--space-md) calc(var(--space-md) + var(--safe-r)) calc(var(--space-md) + var(--safe-b)) calc(var(--space-md) + var(--safe-l)); }
+.gallery .detect-photos { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--space-sm); }
+.gallery .detect-photos a { font-size: var(--text-sm); }
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); font-size: var(--text-sm); }
+.pager .link-btn, .photo-bar .link-btn { min-height: 44px; padding: 0 var(--space-md); }
+.folder-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.folder-row input { flex: 1 1 14rem; min-width: 0; height: 44px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-sm); background: var(--color-paper); }
+.folder-row .sc-save { flex: 0 1 8rem; height: 44px; }
+@media (min-width: 700px) { .gallery .detect-photos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+
+.photo-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: calc(var(--space-sm) + var(--safe-t)) var(--space-sm) calc(var(--space-sm) + var(--safe-b)); border: 0; background: var(--color-video); color: var(--color-on-video); }
+.photo-dialog[open] { display: flex; flex-direction: column; gap: var(--space-sm); }
+.photo-dialog img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.photo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-xs); font-size: var(--text-sm); }
+.photo-bar span { flex: 1 0 100%; text-align: center; }
 
 /* aviso central (iniciando / reconectando) */
 .state-overlay {
@@ -203,23 +322,24 @@ button, select { font: inherit; color: inherit; }
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 20px;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
     text-align: center;
-    background: rgba(0, 0, 0, .55);
+    background: var(--color-scrim);
+    color: var(--color-on-video);
     pointer-events: none;
 }
 
-.state-overlay.solid { background: #000; }
-.state-title { font-size: 17px; font-weight: 600; }
-.state-detail { font-size: 13px; color: #b6bdcc; max-width: 520px; }
+.state-overlay.solid { background: var(--color-video); }
+.state-title { font-size: var(--text-lg); font-weight: 700; }
+.state-detail { font-size: var(--text-sm); color: var(--color-on-video-muted); max-width: 52ch; }
 
 .spinner {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--color-rule-2);
+    border-top-color: var(--color-accent);
     border-radius: 50%;
-    border: 3px solid rgba(255, 255, 255, .2);
-    border-top-color: #fff;
     animation: spin .9s linear infinite;
 }
 
@@ -228,215 +348,312 @@ button, select { font: inherit; color: inherit; }
 /* PTZ sobre o vídeo (tela cheia / celular deitado) */
 .ptz-overlay {
     position: absolute;
-    right: calc(16px + var(--safe-r));
-    bottom: calc(16px + var(--safe-b));
+    right: calc(var(--space-md) + var(--safe-r));
+    bottom: calc(var(--space-md) + var(--safe-b));
     z-index: 4;
 }
 
-.video-box .ptz-overlay { display: none; --pad: 58px; }
+.video-box .ptz-overlay { display: none; --pad: 56px; }
 .video-box.show-ptz .ptz-overlay { display: grid; }
-
-.ptz-overlay .ptz-btn {
-    background: rgba(15, 18, 26, .55);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-}
-
-.ptz-overlay .ptz-btn.stop { background: rgba(127, 29, 29, .7); }
+.ptz-overlay .ptz-btn { background: var(--color-plate); border-color: transparent; color: var(--color-on-video); }
 
 /* esconder controles parados na tela cheia */
-.video-box .tools, .video-box .ptz-overlay, .video-box .meta { transition: opacity .3s; }
+.video-box .tools, .video-box .ptz-overlay, .video-box .meta { transition: opacity var(--dur-short) var(--ease-out); }
 .video-box.idle .tools, .video-box.idle .ptz-overlay, .video-box.idle .meta { opacity: 0; pointer-events: none; }
 .video-box.idle { cursor: none; }
 
 /* ============================================================
-   PAINEL
+   PAINEL: uma superfície só, seções separadas por régua
    ============================================================ */
 
-.panel { display: grid; gap: 14px; align-content: start; min-width: 0; }
-
-.card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
+.panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-width: 0;
+    padding: var(--space-md);
+    color: var(--color-ink);
 }
 
-.card h2 {
-    margin: 0 0 12px;
-    font-size: 13px;
-    font-weight: 650;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--muted);
+.sec {
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+    background: var(--color-paper-2);
+}
+
+.sec-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 32px;
+    margin-bottom: var(--space-sm);
 }
 
-.hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+.sec-cam { color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; }
 
-kbd {
-    display: inline-block;
-    min-width: 20px;
-    padding: 1px 5px;
-    border-radius: 5px;
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    background: var(--surface-2);
-    font: 11.5px/1.4 ui-monospace, monospace;
-    text-align: center;
+.hint { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.45; margin-top: var(--space-sm); }
+
+/* botão discreto (Editar / Cancelar) */
+.link-btn {
+    min-height: 32px;
+    padding: 0 var(--space-sm);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color var(--dur-micro) var(--ease-out);
 }
+
+.link-btn:hover { background: var(--color-paper-3); }
+.link-btn:active { background: var(--color-paper-4); }
 
 /* ------------------------------------------------------------
-   PAD PTZ
+   CÉLULAS ENCOSTADAS (câmeras, atalhos): a régua é o fundo
+   ------------------------------------------------------------ */
+
+/* flex com crescimento: a última linha estica e nenhuma célula fica vazia */
+.cam-switch, .shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+}
+
+
+.cam-switch button, .shortcut {
+    border: var(--rule-hair) solid transparent;
+    border-radius: var(--radius);
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+    transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.cam-switch button {
+    flex: 1 1 5.5rem;
+    min-height: 40px;
+    padding: 0 var(--space-xs);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cam-switch button:hover, .shortcut:hover { background: var(--color-paper-4); }
+.cam-switch button:active, .shortcut:active { background: var(--color-rule-2); }
+.cam-switch button.selected { background: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-ink); font-weight: 800; }
+
+.shortcut {
+    flex: 1 1 28%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-height: 64px;
+    padding: var(--space-xs) var(--space-2xs);
+}
+
+.shortcut:disabled { opacity: 0.55; cursor: not-allowed; }
+.shortcut .ico { font-size: var(--text-xl); line-height: 1; }
+.shortcut .name { font-size: var(--text-sm); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ------------------------------------------------------------
+   QUADRO PTZ
    ------------------------------------------------------------ */
 
 .ptz-pad {
-    --pad: 70px;
+    --pad: 64px;
     display: grid;
     grid-template-columns: repeat(3, var(--pad));
     grid-template-rows: repeat(3, var(--pad));
-    gap: 8px;
+    gap: var(--space-xs);
     justify-content: center;
 }
 
 .ptz-btn {
-    border: none;
-    border-radius: 16px;
-    background: var(--surface-2);
-    color: #fff;
-    font-size: 22px;
-    cursor: pointer;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-lg);
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+    font-size: var(--text-lg);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    transition: background .1s, transform .06s;
+    transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.ptz-btn:hover { background: var(--surface-3); }
-.ptz-btn.pressed, .ptz-btn:active { background: var(--accent); transform: scale(.94); }
-.ptz-btn.stop { background: #5b1a1a; font-size: 18px; }
-.ptz-btn.stop:hover { background: #7f1d1d; }
-.ptz-btn.stop:active { background: var(--bad); }
+.ptz-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ptz-btn:hover { background: var(--color-paper-4); }
+.ptz-btn.pressed, .ptz-btn:active { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.ptz-btn.stop { background: var(--color-error-soft); border-color: var(--color-error-soft); color: var(--color-error-ink); font-size: var(--text-md); }
+.ptz-btn.stop:hover { border-color: var(--color-error); }
+.ptz-btn.stop:active { background: var(--color-error-fill); border-color: var(--color-error-fill); color: var(--color-error-ink); }
+.ptz-overlay .ptz-btn.stop { background: var(--color-error-soft); color: var(--color-error-ink); }
 
-.speed { margin-top: 16px; }
+.speed { margin-top: var(--space-md); }
 
-.speed-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
-.speed-head strong { color: #93b8ff; font-variant-numeric: tabular-nums; }
+.speed-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--color-muted); font-size: var(--text-sm); }
+.speed-head strong { color: var(--color-accent-2); font-size: var(--text-lg); font-weight: 700; }
 
-input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
+input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--color-accent); }
 
-/* ------------------------------------------------------------
-   CÂMERAS (1 / 2 / ambas)
-   ------------------------------------------------------------ */
+/* atalhos de teclado: tecla à esquerda, ação à direita */
+.keys { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2xs) var(--space-sm); margin: var(--space-sm) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+.keys dt { display: flex; gap: var(--space-3xs); }
+.keys dd { margin: 0; }
 
-.cam-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-
-.cam-switch button {
-    height: 40px;
-    padding: 0 4px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface-2);
-    white-space: nowrap;
-    cursor: pointer;
+kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 0 var(--space-2xs);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: var(--color-paper-3);
+    color: var(--color-ink-2);
+    font: 600 var(--text-xs)/1.6 var(--font-body);
+    text-align: center;
 }
-
-.cam-switch button:hover { background: var(--surface-3); }
-.cam-switch button.selected { border-color: var(--accent); background: rgba(59, 130, 246, .18); font-weight: 600; }
-
-.card h2 [data-cam-name] { color: #93b8ff; letter-spacing: normal; text-transform: none; }
 
 /* modo "Ambas": lado a lado; a câmera controlada fica com borda azul */
-.stage.both { gap: 6px; }
+.stage.both { gap: var(--space-2xs); }
 .stage.both .video-box { flex: 1 1 0; min-width: 0; }
 .stage.both #videoBox::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 5;
-    border: 2px solid var(--accent);
+    border: var(--rule-bar) solid var(--color-accent);
     border-radius: inherit;
     pointer-events: none;
 }
 .video-box.secondary { cursor: pointer; }
 
-/* celular com as duas: botões pequenos embaixo para não cobrir o selo */
 @media (max-width: 1099px) {
-    .stage.both .tools { top: auto; bottom: 6px; right: 6px; gap: 4px; }
+    .stage.both .tools { top: auto; bottom: var(--space-2xs); right: var(--space-2xs); }
     .stage.both .icon-btn { width: 34px; height: 34px; }
     .stage.both .meta { display: none; }
-    .stage.both .badge { top: 6px; left: 6px; }
+    .stage.both .badge { top: var(--space-2xs); left: var(--space-2xs); font-size: var(--text-xs); }
+}
+@media (max-width: 1099px) and (orientation: portrait) {
+    .stage.all { flex-wrap: wrap; }
+    .stage.all .video-box { flex-basis: 40%; }
 }
 
 /* ------------------------------------------------------------
-   QUALIDADE
+   QUALIDADE: a escolhida inverte (placa clara, texto escuro)
    ------------------------------------------------------------ */
 
-.presets { display: grid; gap: 8px; }
+.presets { display: grid; gap: var(--space-2xs); }
 
 .preset {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-sm);
     width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--surface-2);
+    padding: var(--space-xs) var(--space-sm);
+    border: var(--rule-hair) solid transparent;
+    border-radius: var(--radius);
+    background: var(--color-paper-3);
+    color: var(--color-ink);
     text-align: left;
-    cursor: pointer;
-    transition: border-color .12s, background .12s;
+    transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.preset:hover { background: var(--surface-3); }
-.preset:disabled { opacity: .55; cursor: wait; }
-.preset .ico { font-size: 18px; width: 24px; text-align: center; }
+.preset:hover { background: var(--color-paper-4); }
+.preset:active { border-color: var(--color-rule-2); }
+.preset:disabled { opacity: 0.55; cursor: not-allowed; }
 .preset .txt { display: flex; flex-direction: column; min-width: 0; }
-.preset .name { font-weight: 600; font-size: 14px; }
-.preset .det { color: var(--muted); font-size: 12px; }
-.preset .check { margin-left: auto; color: var(--accent); font-weight: 700; visibility: hidden; }
-.preset.selected { border-color: var(--accent); background: rgba(59, 130, 246, .12); }
+.preset .name { font-weight: 700; font-size: var(--text-sm); }
+.preset .det { color: var(--color-muted); font-size: var(--text-xs); line-height: 1.45; white-space: pre-line; }
+.preset .check { margin-left: auto; color: var(--color-accent); font-weight: 800; visibility: hidden; }
+.preset.selected { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.preset.selected .det { color: var(--color-ink-2); }
 .preset.selected .check { visibility: visible; }
 
-.fps-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.fps-row label { color: var(--muted); font-size: 13px; }
+.fps-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: var(--space-sm); }
+.fps-row label { color: var(--color-muted); font-size: var(--text-sm); }
 
-select {
-    height: 38px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--surface-2);
+select, .sc-row input {
+    height: 40px;
+    padding: 0 var(--space-xs);
+    border: var(--rule-hair) solid var(--color-muted);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    color: var(--color-ink);
 }
 
+select:disabled, .sc-row input:disabled { opacity: 0.55; cursor: not-allowed; }
+
 /* ------------------------------------------------------------
-   STATUS
+   EDITAR ATALHOS
    ------------------------------------------------------------ */
 
-details.card > summary {
+.sc-row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr) 5.5rem;
+    gap: var(--space-2xs);
+    margin: 0 0 var(--space-xs);
+    padding: var(--space-xs);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius);
+}
+
+.sc-row legend { color: var(--color-muted); font-size: var(--text-sm); padding: 0 var(--space-2xs); }
+.sc-row input { min-width: 0; }
+.sc-row input[name=url] { grid-column: 1 / -1; }
+.sc-row input:focus-visible, select:focus-visible { outline-offset: -2px; }
+
+.sc-save {
+    width: 100%;
+    height: 40px;
+    border: var(--rule-hair) solid var(--color-accent);
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    font-weight: 800;
+    transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.sc-save:hover { background: var(--color-focus); }
+.sc-save:active { background: var(--color-ink); border-color: var(--color-ink); }
+.sc-save:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ------------------------------------------------------------
+   STATUS: linhas de painel, números à direita
+   ------------------------------------------------------------ */
+
+details.sec > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
     list-style: none;
     cursor: pointer;
 }
 
-details.card > summary::-webkit-details-marker { display: none; }
-details.card > summary h2 { margin: 0; }
-details.card > summary h2::after { content: "▾"; font-size: 14px; transition: transform .2s; }
-details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
-
-.stats {
-    margin: 12px 0 0;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 7px 14px;
-    font-size: 13.5px;
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-right: var(--space-2xs);
+    border-right: var(--rule-hair) solid var(--color-muted);
+    border-bottom: var(--rule-hair) solid var(--color-muted);
+    transform: rotate(45deg);
+    transition: transform var(--dur-short) var(--ease-out);
 }
+details.sec:not([open]) > summary::after { transform: rotate(-45deg); }
 
-.stats dt { color: var(--muted); }
-.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.stats dd.err { color: #fca5a5; font-size: 12px; text-align: left; grid-column: 1 / -1; }
+.stats { margin: var(--space-xs) 0 0; display: grid; grid-template-columns: auto 1fr; font-size: var(--text-sm); }
+.stats dt, .stats dd { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.stats dt { color: var(--color-muted); padding-right: var(--space-sm); }
+.stats dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.stats dd.err { color: var(--color-error); font-size: var(--text-xs); text-align: left; grid-column: 1 / -1; }
 
 /* ============================================================
    TOAST
@@ -445,31 +662,30 @@ details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
 .toast {
     position: fixed;
     left: 50%;
-    bottom: calc(20px + var(--safe-b));
-    z-index: 100;
-    transform: translate(-50%, 20px);
-    max-width: calc(100vw - 32px);
-    padding: 10px 16px;
-    border-radius: 12px;
-    background: #1f2533;
-    border: 1px solid var(--border);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
-    font-size: 14px;
+    bottom: calc(var(--space-lg) + var(--safe-b));
+    z-index: var(--z-toast);
+    transform: translate(-50%, var(--space-lg));
+    max-width: calc(100% - 2 * var(--space-md));
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-paper-3);
+    border: var(--rule-hair) solid var(--color-rule-2);
+    border-radius: var(--radius);
+    font-size: var(--text-sm);
     opacity: 0;
     pointer-events: none;
-    transition: opacity .2s, transform .2s;
+    transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
 }
 
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast.error { border-color: #7f1d1d; background: #2a1517; }
+.toast.error { border-color: var(--color-error); }
 
 /* ============================================================
-   DESKTOP (1080p e afins): vídeo ocupa toda a altura útil
+   DESKTOP: vídeo ocupa a altura útil, painel à direita
    ============================================================ */
 
 @media (min-width: 1100px) {
     .layout {
-        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-columns: minmax(0, 1fr) 360px;
         height: calc(100dvh - var(--topbar) - var(--safe-t));
         max-width: 2400px;
     }
@@ -477,18 +693,18 @@ details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
     .stage { min-height: 0; }
 
     .video-box {
-        width: min(100%, calc((100dvh - var(--topbar) - var(--safe-t) - 34px) * var(--ar)));
+        width: min(100%, calc((100dvh - var(--topbar) - var(--safe-t) - 2 * var(--space-md) - 4px) * var(--ar)));
     }
 
     .stage.both .video-box {
-        max-width: calc((100dvh - var(--topbar) - var(--safe-t) - 34px) * var(--ar));
+        max-width: calc((100dvh - var(--topbar) - var(--safe-t) - 2 * var(--space-md) - 4px) * var(--ar));
     }
 
-    .panel { overflow-y: auto; min-height: 0; padding-right: 2px; }
+    .panel { overflow-y: auto; min-height: 0; padding-left: 0; }
 }
 
 @media (min-width: 1700px) {
-    .layout { grid-template-columns: minmax(0, 1fr) 360px; }
+    .layout { grid-template-columns: minmax(0, 1fr) 380px; }
 }
 
 /* ============================================================
@@ -496,25 +712,30 @@ details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
    ============================================================ */
 
 @media (max-width: 1099px) {
-    .layout { padding: 0 0 calc(16px + var(--safe-b)); gap: 0; }
+    .layout { padding: 0 0 var(--safe-b); }
 
     /* vídeo fica fixo no topo enquanto rola os controles */
-    .stage { position: sticky; top: 0; z-index: 5; background: #000; }
+    .stage { position: sticky; top: 0; z-index: var(--z-sticky); padding: 0; background: var(--color-video); }
 
-    .video-box { border: none; border-radius: 0; max-height: 65dvh; }
+    .video-box { border: 0; border-radius: 0; max-height: 65dvh; }
 
-    .panel { padding: 12px calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l)); }
+    .panel { padding: var(--space-sm) calc(var(--space-sm) + var(--safe-r)) var(--space-sm) calc(var(--space-sm) + var(--safe-l)); }
 
     .kbd-hint { display: none; }
 }
 
 @media (min-width: 700px) and (max-width: 1099px) {
-    .panel { grid-template-columns: 1fr 1fr; }
+    .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .panel .card-status { grid-column: 1 / -1; }
 }
 
+@media (max-width: 480px) {
+    .brand { display: none; }
+    .tabs a { padding: 0 var(--space-xs); }
+}
+
 @media (max-width: 380px) {
-    .ptz-pad { --pad: 62px; }
+    .ptz-pad { --pad: 60px; }
 }
 
 /* ============================================================
@@ -522,22 +743,22 @@ details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
    ============================================================ */
 
 @media (orientation: landscape) and (max-height: 540px) {
-    .topbar { display: none; }
+    body:not(.gallery-open) .topbar { display: none; }
 
     .layout { display: block; height: auto; padding: 0; }
 
-    .stage { position: relative; height: 100dvh; }
+    .stage { position: relative; height: 100dvh; padding: 0; }
 
     .video-box {
         width: 100%;
         height: 100%;
         aspect-ratio: auto;
         max-height: none;
-        border: none;
+        border: 0;
         border-radius: 0;
     }
 
-    .panel { padding: 12px calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l)); grid-template-columns: 1fr 1fr; }
+    .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: var(--safe-b); }
     .panel .card-ptz { display: none; }
     .video-box .ptz-overlay { --pad: 52px; }
 }
@@ -547,43 +768,46 @@ details.card:not([open]) > summary h2::after { transform: rotate(-90deg); }
    ============================================================ */
 
 .video-box:fullscreen {
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     max-height: none;
     aspect-ratio: auto;
-    border: none;
+    border: 0;
     border-radius: 0;
 }
 
-body.focus { overflow: hidden; }
+body.focus { overflow: clip; }
 
 body.focus .video-box {
     position: fixed;
     inset: 0;
-    z-index: 50;
-    width: 100vw;
+    z-index: var(--z-modal);
+    width: 100%;
     height: 100dvh;
     max-height: none;
     aspect-ratio: auto;
-    border: none;
+    border: 0;
     border-radius: 0;
 }
 
-body.focus .badge { top: calc(12px + var(--safe-t)); left: calc(12px + var(--safe-l)); }
-body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); }
+body.focus .badge { top: calc(var(--space-sm) + var(--safe-t)); left: calc(var(--space-sm) + var(--safe-l)); }
+body.focus .tools { top: calc(var(--space-sm) + var(--safe-t)); right: calc(var(--space-sm) + var(--safe-r)); }
 </style>
 </head>
 <body>
 
 <header class="topbar">
-    <div class="brand">📹 Câmera</div>
-    <div class="pill" title="Estado da transmissão">
-        <span class="dot" id="pillDot"></span>
+    <div class="brand">Câmera</div>
+    <nav class="tabs" aria-label="Seções">
+        <a href="#" id="tabLive">Ao vivo</a>
+        <a href="#deteccoes" id="tabGallery">Detecções</a>
+    </nav>
+    <div class="pill" id="pillDot" role="status" title="Estado da transmissão">
         <span id="pillText">Conectando…</span>
     </div>
 </header>
 
-<main class="layout">
+<main class="layout" id="live">
 
     <!-- ======================================================
          VÍDEO
@@ -591,10 +815,10 @@ body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--sa
     <section class="stage" id="stage">
         <div class="video-box" id="videoBox">
 
-            <img id="video" class="empty" alt="Imagem ao vivo da câmera" draggable="false">
+            <img id="video" class="empty" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="1280" height="720" alt="Imagem ao vivo da câmera" draggable="false">
 
             <div class="state-overlay solid" id="stateOverlay">
-                <div class="spinner" id="stateSpinner"></div>
+                <div class="spinner keep-motion" id="stateSpinner" aria-hidden="true"></div>
                 <div class="state-title" id="stateTitle">Conectando…</div>
                 <div class="state-detail" id="stateDetail"></div>
             </div>
@@ -605,26 +829,32 @@ body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--sa
 
             <div class="tools">
                 <a class="icon-btn" id="snapBtn" href="/snapshot.jpg?download=1" download title="Salvar foto (S)" aria-label="Salvar foto">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </a>
-                <button class="icon-btn" id="reloadBtn" title="Reconectar vídeo (R)" aria-label="Reconectar vídeo">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                <button type="button" class="icon-btn" id="lightBtn" title="Ligar a luz do quarto" aria-label="Ligar a luz do quarto" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
                 </button>
-                <button class="icon-btn" id="ptzToggle" title="Mostrar/ocultar controles sobre o vídeo" aria-label="Controles sobre o vídeo" hidden>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 3h-6zM12 22l-3-3h6zM2 12l3-3v6zM22 12l-3 3V9z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                <button type="button" class="icon-btn" id="reloadBtn" title="Reconectar vídeo (R)" aria-label="Reconectar vídeo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
                 </button>
-                <button class="icon-btn" id="fullBtn" title="Tela cheia (F)" aria-label="Tela cheia">
-                    <svg id="fullIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                <button type="button" class="icon-btn" id="ptzToggle" title="Mostrar/ocultar controles sobre o vídeo" aria-label="Controles sobre o vídeo" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 2l3 3h-6zM12 22l-3-3h6zM2 12l3-3v6zM22 12l-3 3V9z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </button>
+                <button type="button" class="icon-btn" id="fullBtn" title="Tela cheia (F)" aria-label="Tela cheia">
+                    <svg id="fullIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
                 </button>
             </div>
 
             <div class="ptz-overlay ptz-pad" data-ptz-pad></div>
+
+            <svg class="area-draw" id="areaDraw" viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label="Desenho da área de detecção" hidden><polygon/><path/></svg>
         </div>
 
-        <!-- outra câmera, só no modo "Ambas"; tocar nela passa o controle para ela -->
-        <div class="video-box secondary" id="videoBox2" hidden title="Toque para controlar esta câmera">
-            <img id="video2" class="empty" alt="Imagem ao vivo da outra câmera" draggable="false">
-            <div class="badge"><span class="dot" id="badge2Dot"></span><span id="badge2Text"></span></div>
+        <!-- modelo das outras câmeras (modos "Ambas"/"Todas"), clonado uma vez por câmera;
+             tocar nela passa o controle para ela -->
+        <div class="video-box secondary" id="secondaryTpl" hidden title="Toque para controlar esta câmera">
+            <img class="empty" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="1280" height="720" alt="Imagem ao vivo de outra câmera" draggable="false">
+            <div class="badge"><span class="dot"></span><span class="badge-text"></span></div>
         </div>
     </section>
 
@@ -633,14 +863,25 @@ body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--sa
          ====================================================== -->
     <aside class="panel">
 
-        <section class="card card-cams" id="camCard" hidden>
-            <h2>Câmeras</h2>
+        <section class="sec card-cams" id="camCard" hidden>
+            <h2 class="visually-hidden">Câmeras</h2>
             <div class="cam-switch" id="camSwitch"></div>
-            <div class="hint" id="camHint" hidden>Os controles valem para a câmera com borda azul. Toque na outra para trocar.</div>
+            <div class="hint" id="camHint" hidden>Os controles valem para a câmera com borda azul. Toque em outra para trocar.</div>
         </section>
 
-        <section class="card card-ptz">
-            <h2>Movimento <span data-cam-name></span></h2>
+        <section class="sec card-shortcuts">
+            <div class="sec-head"><h2>Atalhos</h2><button type="button" class="link-btn" id="shortcutsEdit">Editar</button></div>
+            <div class="shortcuts" id="shortcuts"></div>
+            <div class="hint" id="shortcutsEmpty" hidden>Nenhum atalho ainda. Toque em Editar para configurar.</div>
+            <form id="shortcutsForm" hidden>
+                <div id="shortcutsRows"></div>
+                <button type="submit" class="sc-save">Salvar</button>
+                <div class="hint">URL vazia = botão escondido. Vale para todos e fica salvo.</div>
+            </form>
+        </section>
+
+        <section class="sec card-ptz">
+            <div class="sec-head"><h2>Movimento</h2><span class="sec-cam" data-cam-name></span></div>
             <div class="ptz-pad" data-ptz-pad></div>
 
             <div class="speed">
@@ -649,17 +890,32 @@ body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--sa
             </div>
 
             <div class="hint">Segure uma seta para mover; ao soltar, a câmera para.</div>
-            <div class="hint kbd-hint">
-                <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> mover ·
-                <kbd>Espaço</kbd> parar ·
-                <kbd>F</kbd> tela cheia ·
-                <kbd>R</kbd> reconectar ·
-                <kbd>S</kbd> foto
-            </div>
+            <dl class="keys kbd-hint">
+                <dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>mover</dd>
+                <dt><kbd>Espaço</kbd></dt><dd>parar</dd>
+                <dt><kbd>F</kbd></dt><dd>tela cheia</dd>
+                <dt><kbd>R</kbd></dt><dd>reconectar</dd>
+                <dt><kbd>S</kbd></dt><dd>foto</dd>
+            </dl>
         </section>
 
-        <section class="card card-quality">
-            <h2>Qualidade da imagem <span data-cam-name></span></h2>
+        <section class="sec card-detect">
+            <div class="sec-head"><h2>Pessoas na frente</h2><button type="button" class="link-btn" id="detectToggle" aria-pressed="false" disabled>…</button></div>
+            <div id="detectState" role="status">…</div>
+            <div class="detect-actions">
+                <button type="button" class="link-btn" id="areaEdit">Desenhar área</button>
+                <button type="button" class="link-btn" id="areaShow" aria-pressed="false">Ver área no vídeo</button>
+                <button type="button" class="link-btn" id="areaReturn" hidden>Voltar à posição</button>
+                <button type="button" class="link-btn" id="areaUndo" hidden>Desfazer ponto</button>
+                <button type="button" class="link-btn" id="areaSave" hidden>Salvar área</button>
+            </div>
+            <div class="hint" id="detectHint" hidden></div>
+            <div class="detect-photos" id="detectPhotos"></div>
+            <a class="link-btn" href="#deteccoes">Ver todas as fotos</a>
+        </section>
+
+        <section class="sec card-quality">
+            <div class="sec-head"><h2>Qualidade da imagem</h2><span class="sec-cam" data-cam-name></span></div>
             <div class="presets" id="presets"></div>
             <div class="fps-row" id="fpsRow" hidden>
                 <label for="fps">Quadros por segundo</label>
@@ -668,24 +924,86 @@ body.focus .tools { top: calc(10px + var(--safe-t)); right: calc(10px + var(--sa
             <div class="hint">Vale para todos que estão assistindo e fica salva.</div>
         </section>
 
-        <details class="card card-status" id="statusCard">
+        <details class="sec card-camset" id="camSet">
+            <summary><h2>Ajustes da câmera</h2><span class="sec-cam" data-cam-name></span></summary>
+            <form class="set-form" id="camForm">
+                <label class="set-row"><span>Nome</span><input type="text" id="camName" required maxlength="20" autocomplete="off"></label>
+                <label class="set-row"><span>Inverter setas ◀ ▶<small>Se a câmera gira para o lado contrário</small></span><input type="checkbox" id="camInvert"></label>
+                <button type="submit" class="sc-save">Salvar nome e setas</button>
+            </form>
+            <div class="set-form" id="imagingRows"></div>
+            <div class="hint" id="imagingState" role="status"></div>
+        </details>
+
+        <details class="sec card-status" id="statusCard">
             <summary><h2>Status</h2></summary>
             <dl class="stats">
-                <dt>Transmissão</dt><dd id="stState">—</dd>
-                <dt>Último quadro</dt><dd id="stAge">—</dd>
-                <dt>FPS recebido</dt><dd id="stFps">—</dd>
-                <dt>Resolução</dt><dd id="stRes">—</dd>
-                <dt>Assistindo agora</dt><dd id="stClients">—</dd>
-                <dt>Reconexões</dt><dd id="stRestarts">—</dd>
-                <dt>Controle PTZ</dt><dd id="stOnvif">—</dd>
-                <dt>Pausa automática</dt><dd id="stIdle">—</dd>
-                <dt>Servidor no ar</dt><dd id="stUptime">—</dd>
+                <dt>Transmissão</dt><dd id="stState">…</dd>
+                <dt>Último quadro</dt><dd id="stAge">…</dd>
+                <dt>FPS recebido</dt><dd id="stFps">…</dd>
+                <dt>Resolução</dt><dd id="stRes">…</dd>
+                <dt>Assistindo agora</dt><dd id="stClients">…</dd>
+                <dt>Reconexões</dt><dd id="stRestarts">…</dd>
+                <dt>Controle PTZ</dt><dd id="stOnvif">…</dd>
+                <dt>Pausa automática</dt><dd id="stIdle">…</dd>
+                <dt>Servidor no ar</dt><dd id="stUptime">…</dd>
                 <dd class="err" id="stError" hidden></dd>
             </dl>
         </details>
 
     </aside>
 </main>
+
+<main class="gallery" id="gallery" hidden>
+    <section class="sec">
+        <div class="sec-head"><h1 class="visually-hidden">Detecções</h1><h2>Todas as fotos</h2><span class="sec-cam" id="galleryTotal"></span></div>
+        <div id="galleryState" role="status">Carregando…</div>
+        <div class="detect-photos" id="galleryPhotos"></div>
+        <nav class="pager" id="pager" aria-label="Páginas" hidden>
+            <button type="button" class="link-btn" id="pagePrev">Mais novas</button>
+            <span id="pageText"></span>
+            <button type="button" class="link-btn" id="pageNext">Mais antigas</button>
+        </nav>
+    </section>
+    <section class="sec">
+        <div class="sec-head"><h2>Opções da detecção</h2><button type="button" class="link-btn" id="testPhone">Testar aviso</button></div>
+        <div class="hint">O toque se escolhe no celular: app Nexus, Alertas do servidor, Som e vibração.</div>
+        <form class="set-form" id="optionsForm">
+            <label class="set-row"><span>Certeza mínima (%)<small>Aumente se carro ou sombra virar pessoa; diminua se perder gente</small></span><input type="number" name="min_score" min="20" max="95" required></label>
+            <label class="set-row"><span>Tempo parado até avisar (s)<small>0 avisa assim que alguém aparece</small></span><input type="number" name="dwell" min="0" max="30" required></label>
+            <label class="set-row"><span>Novo aviso após área vazia por (s)<small>Evita repetir o aviso na mesma visita</small></span><input type="number" name="absent" min="5" max="3600" required></label>
+            <label class="set-row"><span>Nova foto após área vazia por (s)<small>Menor = mais fotos</small></span><input type="number" name="photo_gap" min="2" max="3600" required></label>
+            <label class="set-row"><span>Guardar fotos por (dias)<small>Diminuir apaga as mais velhas em até 1 hora</small></span><input type="number" name="keep_days" min="1" max="365" required></label>
+            <label class="set-row"><span>Avisar no celular<small>Desligado, só guarda a foto</small></span><input type="checkbox" name="notify_phone"></label>
+            <label class="set-row"><span>Tipo de aviso<small>Os dois mandam a notificação com a foto</small></span><select name="alarm"><option value="true">Prioridade: alarme se eu não responder</option><option value="false">Simples: só notificar</option></select></label>
+            <label class="set-row"><span>Tocar o alarme após (s)<small>Sem OK nem abrir a câmera; 0 toca na hora</small></span><input type="number" name="ring_after" min="0" max="300" required></label>
+            <label class="set-row"><span>Não tocar o alarme a partir de<small>Nesse horário chega só a notificação</small></span><input type="time" name="quiet_from" required></label>
+            <label class="set-row"><span>Voltar a tocar às<small>Igual ao início = toca em qualquer horário</small></span><input type="time" name="quiet_to" required></label>
+            <label class="set-row"><span>Avisar a partir de<small>Fora do horário, só guarda a foto</small></span><input type="time" name="notify_from" required></label>
+            <label class="set-row"><span>Avisar até<small>Igual ao início = o dia todo</small></span><input type="time" name="notify_to" required></label>
+            <button type="submit" class="sc-save">Salvar opções</button>
+        </form>
+    </section>
+    <section class="sec">
+        <div class="sec-head"><h2><label for="folder">Onde guardar as fotos</label></h2></div>
+        <form class="folder-row" id="folderForm">
+            <input id="folder" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="folderHint">
+            <button type="submit" class="sc-save" id="folderSave">Salvar</button>
+        </form>
+        <div class="hint" id="folderHint"></div>
+    </section>
+</main>
+
+<dialog class="photo-dialog" id="photoDialog" aria-label="Foto da detecção">
+    <img id="photoFull" alt="">
+    <div class="photo-bar">
+        <span id="photoWhen" role="status"></span>
+        <button type="button" class="link-btn" id="photoPrev">Anterior</button>
+        <button type="button" class="link-btn" id="photoNext">Próxima</button>
+        <a class="link-btn" id="photoSave" download>Baixar</a>
+        <button type="button" class="link-btn" id="photoClose">Fechar</button>
+    </div>
+</dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -703,12 +1021,19 @@ const CAMERAS = {{ cameras|tojson }};
 let activeIdx = 0;
 let both = false;
 const cam = () => CAMERAS[activeIdx];
+let showAll = false;  // modo "Todas" (com both = true)
+const currentView = () => showAll ? "all" : both ? "both" : String(activeIdx);
+// câmeras nas caixas extras: "Ambas"/"1 + 2" = as duas primeiras; "Todas" = todas
+const others = () => !both ? [] : CAMERAS.map((c, i) => i).filter(i => i !== activeIdx && (showAll || i < 2));
 
 // Identificador desta aba: o servidor usa para saber se o vídeo
 // realmente está chegando aqui (e reconectar se não estiver).
 const VID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, "");
 
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+// aba Detecções aberta: o vídeo fecha para liberar a câmera
+const galleryOpen = () => location.hash === "#deteccoes";
 
 const STATUS_INTERVAL = 2000;
 const HIDDEN_DISCONNECT_MS = 30000;
@@ -729,7 +1054,7 @@ function toast(message, kind = "info") {
 }
 
 function fmtSeconds(value) {
-    if (value === null || value === undefined) return "—";
+    if (value === null || value === undefined) return "…";
     if (value < 10) return value.toFixed(1).replace(".", ",") + " s";
     return Math.round(value) + " s";
 }
@@ -764,6 +1089,7 @@ const stream = {
 
 function connectVideo() {
     clearTimeout(stream.retryTimer);
+    if (galleryOpen()) return;
     stream.want = true;
     stream.loaded = false;
     stream.stuckChecks = 0;
@@ -820,11 +1146,11 @@ document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
         stopMove();
         clearTimeout(stream.hiddenTimer);
-        stream.hiddenTimer = setTimeout(() => { disconnectVideo(); connectSecondary(); }, HIDDEN_DISCONNECT_MS);
+        stream.hiddenTimer = setTimeout(() => { disconnectVideo(); connectSecondaries(); }, HIDDEN_DISCONNECT_MS);
     } else {
         clearTimeout(stream.hiddenTimer);
         if (!stream.want) connectVideo();
-        if (both && img2.src.startsWith("data:")) connectSecondary();
+        if (secondaries.some(s => !s.box.hidden && s.img.src.startsWith("data:"))) connectSecondaries();
         pollStatus();
     }
 });
@@ -835,60 +1161,72 @@ window.addEventListener("pageshow", event => {
 
 function reconnectAll() {
     connectVideo();
-    connectSecondary();
+    connectSecondaries();
 }
 
 // ============================================================
-// SEGUNDA IMAGEM (modo "Ambas")
+// OUTRAS IMAGENS (modos "Ambas"/"1 + 2" e "Todas")
 // ============================================================
 // shortcut: só reconecta em erro, sem a detecção de "tela preta" do vídeo
 // principal; se travar, o botão Reconectar (R) resolve.
 
-const img2 = $("video2");
-const box2 = $("videoBox2");
-let retry2 = null;
+// Uma caixa por câmera; aparecem as do modo atual, menos a ativa (que está no vídeo principal).
+const secondaries = CAMERAS.map((c, idx) => {
+    const el = $("secondaryTpl").cloneNode(true);
+    el.removeAttribute("id");
+    el.style.order = idx;  // ordem fixa: Câmera 1, Câmera 2, Webcam
+    $("stage").appendChild(el);
+    const s = {idx, box: el, img: el.querySelector("img"), dot: el.querySelector(".dot"),
+               text: el.querySelector(".badge-text"), retry: null};
+    s.img.addEventListener("load", () => secondaryLoaded(s));
+    s.img.addEventListener("error", () => {
+        if (s.box.hidden || s.img.src.startsWith("data:")) return;
+        s.dot.className = "dot bad";
+        s.retry = setTimeout(() => connectSecondary(s), 3000);
+    });
+    el.addEventListener("click", () => selectCamera(idx));
+    return s;
+});
 
-function connectSecondary() {
-    clearTimeout(retry2);
-    box2.hidden = !both;
-    img2.classList.add("empty");
-    if (!both || document.hidden) { img2.src = BLANK; return; }
-    const other = CAMERAS[1 - activeIdx];
-    $("badge2Text").textContent = `${other.name} · conectando…`;
-    $("badge2Dot").className = "dot warn";
-    img2.src = `${other.base}/video_feed?vid=${VID}&t=${Date.now()}`;
+function connectSecondary(s) {
+    clearTimeout(s.retry);
+    s.box.hidden = !others().includes(s.idx);
+    s.img.classList.add("empty");
+    if (s.box.hidden || document.hidden || galleryOpen()) { s.img.src = BLANK; return; }
+    s.text.textContent = `${CAMERAS[s.idx].name} · conectando…`;
+    s.dot.className = "dot warn";
+    s.img.src = `${CAMERAS[s.idx].base}/video_feed?vid=${VID}&t=${Date.now()}`;
+}
+
+function connectSecondaries() {
+    secondaries.forEach(connectSecondary);
 }
 
 // chamado no "load" e a cada render (nem todo navegador dispara load em MJPEG)
-function secondaryLoaded() {
-    if (!both || img2.naturalWidth <= 1 || !img2.classList.contains("empty")) return;
-    img2.classList.remove("empty");
-    $("badge2Text").textContent = CAMERAS[1 - activeIdx].name;
-    $("badge2Dot").className = "dot ok";
-    box2.style.setProperty("--ar", (img2.naturalWidth / img2.naturalHeight).toFixed(4));
+function secondaryLoaded(s) {
+    if (s.box.hidden || s.img.naturalWidth <= 1 || !s.img.classList.contains("empty")) return;
+    s.img.classList.remove("empty");
+    s.text.textContent = CAMERAS[s.idx].name;
+    s.dot.className = "dot ok";
+    s.box.style.setProperty("--ar", (s.img.naturalWidth / s.img.naturalHeight).toFixed(4));
 }
-
-img2.addEventListener("load", secondaryLoaded);
-img2.addEventListener("error", () => {
-    if (!both || img2.src.startsWith("data:")) return;
-    $("badge2Dot").className = "dot bad";
-    retry2 = setTimeout(connectSecondary, 3000);
-});
-box2.addEventListener("click", () => selectCamera(1 - activeIdx));
 
 // ============================================================
 // TROCA DE CÂMERA
 // ============================================================
 
-function setView(view) {   // "0", "1" ou "both"
-    if (view === (both ? "both" : String(activeIdx))) return;
-    both = view === "both";
-    selectCamera(both ? activeIdx : Number(view), true);
+function setView(view) {   // índice da câmera, "both" ou "all"
+    if (view === currentView()) return;
+    both = view === "both" || view === "all";
+    showAll = view === "all";
+    const idx = !both ? Number(view) : (view === "both" && activeIdx > 1 ? 0 : activeIdx);
+    selectCamera(idx, true);
 }
 
 function selectCamera(idx, force = false) {
     if (idx === activeIdx && !force) return;
 
+    if (areaPoints) setDrawing(null);
     if (idx !== activeIdx) {
         stopMove();   // vai para a câmera que estava ativa
         activeIdx = idx;
@@ -905,22 +1243,32 @@ function selectCamera(idx, force = false) {
 
     // Câmera 1 sempre à esquerda, seja qual for a ativa
     box.style.order = activeIdx;
-    box2.style.order = 1 - activeIdx;
+    // webcam: só vídeo, sem PTZ, qualidade nem status
+    document.querySelector(".card-detect").hidden = Boolean(cam().base);
+    for (const sel of [".card-ptz", ".card-quality", "#camSet", "#statusCard"]) {
+        document.querySelector(sel).hidden = Boolean(cam().view_only);
+    }
+    loadCamSettings();
+    updateOverlayPad();
     $("stage").classList.toggle("both", both);
+    $("stage").classList.toggle("all", showAll);
     $("camHint").hidden = !both;
     document.querySelectorAll("[data-view]").forEach(btn => {
-        btn.classList.toggle("selected", btn.dataset.view === (both ? "both" : String(activeIdx)));
+        btn.classList.toggle("selected", btn.dataset.view === currentView());
     });
     document.querySelectorAll("[data-cam-name]").forEach(el => {
         el.textContent = CAMERAS.length > 1 ? cam().name : "";
     });
-    connectSecondary();
+    connectSecondaries();
+    // luz do quarto: aparece sempre que a webcam estiver na tela (sozinha ou com outras)
+    $("lightBtn").hidden = ![activeIdx, ...others()].some(i => CAMERAS[i].light);
 }
 
 function buildCamSwitch() {
     if (CAMERAS.length < 2) return;
     $("camCard").hidden = false;
-    const views = [...CAMERAS.map((c, i) => [String(i), c.name]), ["both", "Ambas"]];
+    const views = [...CAMERAS.map((c, i) => [String(i), c.name]),
+        ...(CAMERAS.length > 2 ? [["both", "1 + 2"], ["all", "Todas"]] : [["both", "Ambas"]])];
     for (const [view, name] of views) {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -942,7 +1290,7 @@ let settingsEpoch = 0;  // muda a cada salvamento: descarta respostas antigas
 
 async function pollStatus() {
     clearTimeout(statusTimer);
-    if (document.hidden) return;
+    if (document.hidden || galleryOpen()) return;
 
     const epoch = settingsEpoch;
     const base = cam().base;
@@ -1025,10 +1373,10 @@ function render() {
     const [label, cls] = STATE_TEXT[state] || ["…", ""];
 
     $("pillText").textContent = label;
-    $("pillDot").className = "dot " + cls;
+    $("pillDot").className = "pill " + cls;
     const camPrefix = CAMERAS.length > 1 ? cam().name + " · " : "";
     $("badgeText").textContent = camPrefix + (state === "live" ? "Ao vivo" : label);
-    secondaryLoaded();
+    secondaries.forEach(secondaryLoaded);
     $("badgeDot").className = "dot " + cls;
 
     // Aviso sobre o vídeo
@@ -1063,7 +1411,7 @@ function render() {
 
     // Infos discretas
     const meta = $("meta");
-    if (stream.loaded && status && state === "live") {
+    if (stream.loaded && status && state === "live" && !cam().view_only) {
         const res = img.naturalWidth ? `${img.naturalWidth}×${img.naturalHeight} · ` : "";
         meta.textContent = `${res}${String(status.fps).replace(".", ",")} fps`;
         meta.hidden = false;
@@ -1073,14 +1421,15 @@ function render() {
 
     renderStats(state, label);
     updateAspect();
+    drawArea();
 }
 
 function renderStats(state, label) {
-    if (!status) return;
+    if (!status || cam().view_only) return;
     $("stState").textContent = `${label} · ${status.name}`;
     $("stAge").textContent = fmtSeconds(status.frame_age);
     $("stFps").textContent = `${String(status.fps).replace(".", ",")} de ${status.config.fps}`;
-    $("stRes").textContent = img.naturalWidth > 1 ? `${img.naturalWidth}×${img.naturalHeight}` : "—";
+    $("stRes").textContent = img.naturalWidth > 1 ? `${img.naturalWidth}×${img.naturalHeight}` : "…";
     $("stClients").textContent = status.clients === 1 ? "1 conexão" : `${status.clients} conexões`;
     $("stRestarts").textContent = status.consecutive_failures
         ? `${status.restarts} (${status.consecutive_failures} falhas seguidas)`
@@ -1104,11 +1453,11 @@ let settings = null;
 let saving = false;
 
 const PRESETS = [
-    {key: "economy", engine: "legacy", mode: "economy", icon: "🔋", name: "Econômico"},
-    {key: "balanced", engine: "legacy", mode: "balanced", icon: "⚖️", name: "Balanceado"},
-    {key: "low_latency", engine: "legacy", mode: "low_latency", icon: "⚡", name: "Baixa latência"},
-    {key: "new_performance", engine: "new", mode: "performance", icon: "🚀", name: "Performance"},
-    {key: "new_quality", engine: "new", mode: "quality", icon: "✨", name: "Alta qualidade"},
+    {key: "economy", engine: "legacy", mode: "economy", name: "Econômico"},
+    {key: "balanced", engine: "legacy", mode: "balanced", name: "Balanceado"},
+    {key: "low_latency", engine: "legacy", mode: "low_latency", name: "Baixa latência"},
+    {key: "new_performance", engine: "new", mode: "performance", name: "Performance"},
+    {key: "new_quality", engine: "new", mode: "quality", name: "Alta qualidade"},
 ];
 
 function presetKey(s) {
@@ -1119,11 +1468,11 @@ function presetDetail(p) {
     if (!modes) return "";
     if (p.engine === "legacy") {
         const m = modes.available_modes[p.mode];
-        return m ? `${m.width}px · ${m.fps} fps · ${m.description.toLowerCase()}` : "";
+        return m ? `${m.width}px, ${m.fps} fps\n${m.description}` : "";
     }
     const m = modes.new_modes[p.mode];
     const fps = settings ? settings.fps : "?";
-    return m ? `até ${m.width}px · ${fps} fps ajustável · ${m.description.toLowerCase()}` : "";
+    return m ? `até ${m.width}px, ${fps} fps ajustável\n${m.description}` : "";
 }
 
 function buildPresets() {
@@ -1134,7 +1483,7 @@ function buildPresets() {
         btn.type = "button";
         btn.className = "preset";
         btn.dataset.key = p.key;
-        btn.innerHTML = `<span class="ico">${p.icon}</span><span class="txt"><span class="name"></span><span class="det"></span></span><span class="check">✓</span>`;
+        btn.innerHTML = `<span class="txt"><span class="name"></span><span class="det"></span></span><span class="check" aria-hidden="true">✓</span>`;
         btn.querySelector(".name").textContent = p.name;
         btn.addEventListener("click", () => {
             if (settings && presetKey(settings) === p.key) return;
@@ -1199,6 +1548,7 @@ async function saveSettings(patch, label) {
 }
 
 async function loadModes() {
+    if (cam().view_only) return;
     const base = cam().base;
     try {
         const response = await fetch(`${base}/api/video_mode`, {cache: "no-store"});
@@ -1263,8 +1613,13 @@ function highlight(screenDir) {
     });
 }
 
+// Câmera 1 voltando à posição da área: controles travados até terminar
+let returnUntil = 0;
+const returnLocked = () => !cam().base && Date.now() < returnUntil;
+
 function startMove(screenDir) {
-    if (ptz.moving === screenDir) return;
+    if (returnLocked()) return toast("Espere a câmera terminar de voltar.");
+    if (cam().view_only || ptz.moving === screenDir) return;
     ptz.moving = screenDir;
     ptz.lastMoveAt = Date.now();
     highlight(screenDir);
@@ -1273,6 +1628,7 @@ function startMove(screenDir) {
 }
 
 function stopMove(force = false) {
+    if (cam().view_only || returnLocked()) return;
     const recentlyMoved = Date.now() - ptz.lastMoveAt < 3000;
     if (!force && !ptz.moving && !recentlyMoved) return;
     ptz.moving = null;
@@ -1335,6 +1691,7 @@ let heldKey = null;
 
 document.addEventListener("keydown", event => {
     if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (galleryOpen() || $("photoDialog").open) return;
 
     const dir = KEY_TO_DIR[event.key];
     if (dir) {
@@ -1425,6 +1782,533 @@ $("fullBtn").addEventListener("click", toggleFullscreen);
 img.addEventListener("dblclick", toggleFullscreen);
 $("reloadBtn").addEventListener("click", () => { reconnectAll(); toast("Reconectando vídeo…"); });
 
+$("lightBtn").addEventListener("click", async () => {
+    try {
+        const data = await (await fetch("/webcam/api/light", {method: "POST"})).json();
+        if (data.ok) toast("Luz do quarto: comando enviado (200)");
+        else toast(data.status ? `Luz do quarto: falhou (HTTP ${data.status})` : `Luz do quarto: ${data.error}`, "error");
+    } catch (error) {
+        toast(`Luz do quarto: ${error.message}`, "error");
+    }
+});
+
+// ============================================================
+// ATALHOS: 6 botões que fazem GET/POST pelo servidor (ex.: luzes)
+// ============================================================
+
+const SHORTCUT_ICONS = [
+    ["💡", "Luz"], ["🚗", "Garagem"], ["🛋️", "Sala"], ["🌳", "Quintal"], ["🛏️", "Quarto"],
+    ["🍳", "Cozinha"], ["🚿", "Banheiro"], ["🚪", "Portão"], ["🪴", "Varanda"], ["🏊", "Piscina"],
+    ["💻", "Escritório"], ["🌀", "Ventilador"], ["🔌", "Tomada"], ["🔔", "Campainha"], ["🔒", "Fechadura"],
+];
+let shortcuts = [];
+
+async function loadShortcuts() {
+    try {
+        shortcuts = await (await fetch("/api/buttons")).json();
+    } catch (_) {
+        shortcuts = [];
+    }
+    renderShortcuts();
+}
+
+function renderShortcuts() {
+    const wrap = $("shortcuts");
+    wrap.replaceChildren();
+    shortcuts.forEach((item, i) => {
+        if (!item.url) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "shortcut";
+        btn.innerHTML = '<span class="ico" aria-hidden="true"></span><span class="name"></span>';
+        btn.querySelector(".ico").textContent = item.icon;
+        btn.querySelector(".name").textContent = item.name;
+        btn.title = item.name;
+        btn.addEventListener("click", () => pressShortcut(i, btn));
+        wrap.append(btn);
+    });
+    $("shortcutsEmpty").hidden = wrap.children.length > 0 || !$("shortcutsForm").hidden;
+}
+
+async function pressShortcut(i, btn) {
+    const name = shortcuts[i].name;
+    btn.disabled = true;
+    try {
+        const data = await (await fetch(`/api/buttons/${i}`, {method: "POST"})).json();
+        if (data.ok) toast(`${name}: sucesso`);
+        else toast(`${name}: falhou (${data.status ? "HTTP " + data.status : data.error})`, "error");
+    } catch (error) {
+        toast(`${name}: falhou (${error.message})`, "error");
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function toggleShortcutsForm(open) {
+    $("shortcutsForm").hidden = !open;
+    $("shortcutsEdit").textContent = open ? "Cancelar" : "Editar";
+    if (open) {
+        const rows = $("shortcutsRows");
+        rows.replaceChildren();
+        shortcuts.forEach((item, i) => {
+            const row = document.createElement("fieldset");
+            row.className = "sc-row";
+            row.innerHTML = `<legend>Botão ${i + 1}</legend>
+                <select name="icon" aria-label="Ícone do botão ${i + 1}"></select>
+                <input name="name" maxlength="30" placeholder="Nome (ex.: Garagem)" aria-label="Nome do botão ${i + 1}">
+                <select name="method" aria-label="Método do botão ${i + 1}"><option>POST</option><option>GET</option></select>
+                <input name="url" type="url" placeholder="http://… (vazio = sem botão)" aria-label="URL do botão ${i + 1}">`;
+            const icons = SHORTCUT_ICONS.some(([icon]) => icon === item.icon) ? SHORTCUT_ICONS : [[item.icon, ""], ...SHORTCUT_ICONS];
+            for (const [icon, label] of icons) row.elements.icon.add(new Option(`${icon} ${label}`, icon));
+            for (const key of ["icon", "name", "method", "url"]) row.elements[key].value = item[key];
+            rows.append(row);
+        });
+    }
+    renderShortcuts();
+}
+
+$("shortcutsEdit").addEventListener("click", () => toggleShortcutsForm($("shortcutsForm").hidden));
+
+$("shortcutsForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const payload = [...$("shortcutsRows").children].map(row =>
+        Object.fromEntries(["icon", "name", "method", "url"].map(key => [key, row.elements[key].value.trim()])));
+    try {
+        const data = await (await fetch("/api/buttons", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload),
+        })).json();
+        if (!data.ok) throw new Error(data.error);
+        shortcuts = data.buttons;
+        toggleShortcutsForm(false);
+        toast("Atalhos salvos");
+    } catch (error) {
+        toast(error.message, "error");
+    }
+});
+
+// ============================================================
+// DETECÇÃO DE PESSOAS (só câmera 1)
+// ============================================================
+
+const DETECT_STATE = {
+    off: "Desligada", watching: "Vigiando: ninguém na área", person: "Tem gente na área agora",
+    no_video: "Sem imagem da câmera", error: "Erro na detecção",
+    returning: "Pausada: câmera voltando à posição",
+};
+let detection = null;
+let areaPoints = null;  // array enquanto desenha
+let showArea = localStorage.getItem("showArea") === "1";  // área salva por cima do vídeo
+
+function renderDetect() {
+    const drawing = areaPoints !== null;
+    $("areaEdit").textContent = drawing ? "Cancelar" : detection?.area.length ? "Redesenhar área" : "Desenhar área";
+    $("areaUndo").hidden = $("areaSave").hidden = !drawing;
+    $("areaUndo").disabled = !drawing || areaPoints.length === 0;
+    $("areaSave").disabled = !drawing || areaPoints.length < 3;
+    $("areaReturn").hidden = drawing || !detection?.preset;
+    $("areaShow").hidden = drawing || !detection?.area.length;
+    $("areaShow").setAttribute("aria-pressed", showArea);
+    if (!detection) return;
+
+    $("detectToggle").disabled = drawing || !detection.area.length;
+    $("detectToggle").textContent = detection.enabled ? "Desligar" : "Ligar";
+    $("detectToggle").setAttribute("aria-pressed", detection.enabled);
+    $("detectState").textContent = !detection.area.length ? "Desenhe a área para começar"
+        : detection.enabled && detection.state === "off" ? "Iniciando…" : DETECT_STATE[detection.state];
+    const hint = drawing ? "Toque no vídeo para marcar os cantos da área, no chão: conta quem estiver com os pés dentro dela."
+        : detection.moved ? (detection.preset
+            ? "A câmera saiu da posição da área. Toque em Voltar à posição."
+            : "A câmera foi movida depois do desenho. Confira se a área ainda está no lugar certo.")
+        : "";
+    $("detectHint").textContent = hint;
+    $("detectHint").hidden = !hint;
+
+    if ($("detectPhotos").dataset.key !== detection.photos.join()) {
+        $("detectPhotos").dataset.key = detection.photos.join();
+        showPhotos($("detectPhotos"), detection.photos);
+    }
+    drawArea();
+}
+
+// a trava vem do servidor: vale também para quem está em outro aparelho
+function syncReturn() {
+    if (!requestingReturn) returnUntil = Date.now() + detection.returning * 1000;
+    renderReturn();
+}
+
+function renderReturn() {
+    const left = Math.ceil((returnUntil - Date.now()) / 1000);
+    const locked = left > 0;
+    document.querySelectorAll(".ptz-btn").forEach(btn => { btn.disabled = returnLocked(); });
+    $("areaReturn").disabled = $("areaEdit").disabled = locked;
+    $("areaReturn").textContent = !locked ? "Voltar à posição" : requestingReturn ? "Pedindo…" : `Voltando… ${left} s`;
+}
+
+let requestingReturn = false;
+setInterval(renderReturn, 500);
+
+async function loadDetect() {
+    if (document.hidden) return;
+    try {
+        const data = await (await fetch("/api/detect", {cache: "no-store"})).json();
+        if (data.ok) { detection = data; syncReturn(); }
+    } catch (_) { /* tenta de novo no próximo ciclo */ }
+    renderDetect();
+}
+
+async function saveDetect(patch, message) {
+    try {
+        const data = await (await fetch("/api/detect", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({enabled: detection.enabled, area: detection.area, ...patch}),
+        })).json();
+        if (!data.ok) throw new Error(data.error);
+        detection = data;
+        toast(message);
+        return true;
+    } catch (error) {
+        toast(error.message, "error");
+        return false;
+    } finally {
+        renderDetect();
+    }
+}
+
+function drawArea() {
+    const svg = $("areaDraw");
+    const saved = showArea && activeIdx === 0 && stream.loaded && detection?.area.length ? detection.area : null;
+    const points = areaPoints || saved;
+    svg.toggleAttribute("hidden", !points);  // SVG não tem a propriedade .hidden
+    if (!points || img.naturalWidth <= 1) return;
+    svg.classList.toggle("view", !areaPoints);
+    svg.classList.toggle("stale", !areaPoints && detection.moved);
+    // object-fit: contain deixa faixas pretas; o desenho cobre só a imagem
+    const scale = Math.min(box.clientWidth / img.naturalWidth, box.clientHeight / img.naturalHeight);
+    const width = img.naturalWidth * scale, height = img.naturalHeight * scale;
+    Object.assign(svg.style, {
+        width: `${width}px`, height: `${height}px`,
+        left: `${(box.clientWidth - width) / 2}px`, top: `${(box.clientHeight - height) / 2}px`,
+    });
+    svg.querySelector("polygon").setAttribute("points", points.map(p => p.join()).join(" "));
+    svg.querySelector("path").setAttribute("d", points.map(p => `M${p.join()}h0`).join(""));
+}
+
+function setDrawing(points) {
+    areaPoints = points;
+    drawArea();
+    renderDetect();
+}
+
+$("areaEdit").addEventListener("click", () => {
+    if (areaPoints) return setDrawing(null);
+    if (activeIdx !== 0 || both) setView("0");
+    if (!stream.loaded) return toast("Espere o vídeo da câmera 1 aparecer e toque de novo.", "error");
+    setDrawing([]);
+    $("stage").scrollIntoView({block: "nearest"});
+});
+$("areaShow").addEventListener("click", () => {
+    showArea = !showArea;
+    localStorage.setItem("showArea", showArea ? "1" : "0");
+    renderDetect();
+});
+$("areaUndo").addEventListener("click", () => setDrawing(areaPoints.slice(0, -1)));
+$("areaSave").addEventListener("click", async () => {
+    if (!await saveDetect({enabled: true, area: areaPoints}, "Área e posição salvas, detecção ligada")) return;
+    setDrawing(null);
+    if (!detection.preset) toast("Área salva, mas a câmera não guardou a posição.", "error");
+});
+$("areaReturn").addEventListener("click", async () => {
+    stopMove();
+    requestingReturn = true;
+    returnUntil = Infinity;
+    renderReturn();
+    try {
+        // pela fila do PTZ: sai depois dos comandos que ainda estão a caminho
+        detection = await sendPtz("/api/detect/return");
+        toast("Câmera voltando. Controles travados até terminar.");
+    } catch (error) {
+        toast(error.message, "error");
+        returnUntil = 0;
+    } finally {
+        requestingReturn = false;
+        if (returnUntil) syncReturn(); else renderReturn();
+        renderDetect();
+        loadDetect();
+    }
+});
+$("detectToggle").addEventListener("click", () => saveDetect({enabled: !detection.enabled},
+    detection.enabled ? "Detecção desligada" : "Detecção ligada"));
+$("areaDraw").addEventListener("pointerdown", event => {
+    if (areaPoints.length >= 20) return toast("Máximo de 20 pontos.", "error");
+    const rect = $("areaDraw").getBoundingClientRect();
+    const ratio = value => Number(Math.min(1, Math.max(0, value)).toFixed(4));
+    setDrawing([...areaPoints, [ratio((event.clientX - rect.left) / rect.width), ratio((event.clientY - rect.top) / rect.height)]]);
+});
+new ResizeObserver(drawArea).observe(box);
+setInterval(loadDetect, 5000);
+
+// ============================================================
+// FOTOS: miniaturas, foto ampliada e aba Detecções
+// ============================================================
+
+function photoWhen(name, full = false) {
+    const [, year, month, day, hour, minute, second] = name.match(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/);
+    return full ? `${day}/${month}/${year} ${hour}:${minute}:${second}` : `${day}/${month} ${hour}:${minute}`;
+}
+
+function showPhotos(container, names) {
+    const topLens = detection?.area.length && detection.area.every(([, y]) => y <= 0.5);
+    container.replaceChildren(...names.map((name, index) => {
+        const link = document.createElement("a");
+        link.href = `/detections/${name}`;
+        link.addEventListener("click", event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            viewer = {names, index};
+            showPhoto(0);
+            $("photoDialog").showModal();
+        });
+        const photo = new Image();
+        photo.loading = "lazy";
+        photo.width = 320;
+        photo.height = 180;
+        photo.alt = "Pessoa detectada em ";
+        if (topLens) photo.style.objectPosition = "top";
+        photo.src = link.href;
+        link.append(photo, photoWhen(name));
+        return link;
+    }));
+}
+
+let viewer = {names: [], index: 0};
+
+function showPhoto(step) {
+    const index = viewer.index + step;
+    if (index < 0 || index >= viewer.names.length) return;
+    viewer.index = index;
+    const name = viewer.names[index];
+    $("photoFull").src = $("photoSave").href = `/detections/${name}`;
+    $("photoFull").alt = `Pessoa detectada em ${photoWhen(name, true)}`;
+    $("photoWhen").textContent = `${photoWhen(name, true)} · ${index + 1} de ${viewer.names.length}`;
+    $("photoPrev").disabled = index === 0;
+    $("photoNext").disabled = index === viewer.names.length - 1;
+}
+
+$("photoPrev").addEventListener("click", () => showPhoto(-1));
+$("photoNext").addEventListener("click", () => showPhoto(1));
+$("photoClose").addEventListener("click", () => $("photoDialog").close());
+$("photoDialog").addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") showPhoto(-1);
+    if (event.key === "ArrowRight") showPhoto(1);
+});
+
+let galleryPage = 1;
+
+async function loadGallery(page) {
+    $("pagePrev").disabled = $("pageNext").disabled = true;
+    try {
+        const data = await (await fetch(`/api/detections?page=${page}`, {cache: "no-store"})).json();
+        galleryPage = data.page;
+        showPhotos($("galleryPhotos"), data.photos);
+        $("galleryTotal").textContent = data.total === 1 ? "1 foto" : `${data.total} fotos`;
+        $("galleryState").textContent = !data.available ? "A pasta das fotos não está acessível. Confira se o SSD está conectado."
+            : data.total ? "" : "Nenhuma foto ainda.";
+        $("pager").hidden = data.pages < 2;
+        $("pageText").textContent = `Página ${data.page} de ${data.pages}`;
+        if (!$("folder").value) $("folder").value = data.folder;
+        $("folderHint").textContent = `Uma pasta dentro de ${data.root}. Ao trocar, as fotos atuais vão junto. `
+            + `Fotos com mais de ${data.keep_days} dias são apagadas sozinhas.`;
+        $("pagePrev").disabled = data.page <= 1;
+        $("pageNext").disabled = data.page >= data.pages;
+    } catch (_) {
+        $("galleryState").textContent = "Não foi possível carregar as fotos. Abra a aba de novo.";
+        $("pagePrev").disabled = $("pageNext").disabled = false;
+    }
+}
+
+function turnPage(step) {
+    loadGallery(galleryPage + step);
+    scrollTo(0, 0);
+}
+
+$("pagePrev").addEventListener("click", () => turnPage(-1));
+$("pageNext").addEventListener("click", () => turnPage(1));
+
+$("folderForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("folderSave").disabled = true;
+    try {
+        const data = await (await fetch("/api/detections/folder", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({folder: $("folder").value}),
+        })).json();
+        if (!data.ok) throw new Error(data.error);
+        $("folder").value = data.folder;
+        toast("Pasta salva. As fotos foram junto.");
+        loadGallery(1);
+    } catch (error) {
+        toast(error.message, "error");
+    } finally {
+        $("folderSave").disabled = false;
+    }
+});
+
+// ============================================================
+// OPÇÕES DA DETECÇÃO E AJUSTES DA CÂMERA
+// ============================================================
+
+async function postJson(url, body) {
+    const data = await (await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body),
+    })).json();
+    if (!data.ok) throw new Error(data.error);
+    return data;
+}
+
+const optionInputs = [...$("optionsForm").querySelectorAll("input, select")];
+
+async function loadOptions() {
+    $("optionsForm").querySelector("button").disabled = true;  // sem os valores atuais não dá para salvar
+    await loadDetect();
+    if (!detection) return;
+    for (const input of optionInputs) {
+        const value = detection.options[input.name];
+        if (input.type === "checkbox") input.checked = value; else input.value = value;
+    }
+    $("optionsForm").querySelector("button").disabled = false;
+}
+
+$("optionsForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const value = i => i.type === "checkbox" ? i.checked : i.type === "number" ? i.valueAsNumber : i.tagName === "SELECT" ? i.value === "true" : i.value;
+    try {
+        detection = await postJson("/api/detect/options", Object.fromEntries(optionInputs.map(i => [i.name, value(i)])));
+        toast("Opções salvas.");
+        loadGallery(galleryPage);
+    } catch (error) {
+        toast(error.message, "error");
+    }
+});
+
+$("testPhone").addEventListener("click", async () => {
+    $("testPhone").disabled = true;
+    try {
+        await postJson("/api/detect/test", {});
+        toast("O celular confirmou o aviso.");
+    } catch (error) {
+        toast(error.message, "error");
+    } finally {
+        $("testPhone").disabled = false;
+    }
+});
+
+const IMAGING_NAMES = {Brightness: "Brilho", Contrast: "Contraste", ColorSaturation: "Cor", Sharpness: "Nitidez"};
+const IMAGING_CHOICES = {
+    IrCutFilter: ["Modo noturno", {AUTO: "Automático", ON: "Sempre colorido", OFF: "Sempre preto e branco"}],
+    WideDynamicRange: ["Equilibrar claro e escuro", {OFF: "Desligado", ON: "Ligado"}],
+    BacklightCompensation: ["Compensar contraluz", {OFF: "Desligado", ON: "Ligado"}],
+};
+
+function imagingRow(label, control, extra = "") {
+    const row = document.createElement("label");
+    const text = document.createElement("span");
+    row.className = "set-row";
+    text.textContent = label;
+    row.append(text, extra, control);
+    return row;
+}
+
+function renderImaging(data, base) {
+    const rows = Object.entries(data.levels).map(([key, level]) => {
+        const input = document.createElement("input");
+        const output = document.createElement("output");
+        Object.assign(input, {type: "range", min: level.min, max: level.max, step: 1, value: level.value});
+        output.textContent = level.value;
+        input.addEventListener("input", () => { output.textContent = input.value; });
+        input.addEventListener("change", () => setImaging(base, key, input.valueAsNumber));
+        return imagingRow(IMAGING_NAMES[key], input, output);
+    });
+    for (const [key, current] of Object.entries(data.modes)) {
+        const [label, choices] = IMAGING_CHOICES[key];
+        const select = document.createElement("select");
+        select.append(...Object.entries(choices).map(([value, text]) => new Option(text, value)));
+        select.value = current;
+        select.addEventListener("change", () => setImaging(base, key, select.value));
+        rows.push(imagingRow(label, select));
+    }
+    $("imagingRows").replaceChildren(...rows);
+    $("imagingState").textContent = "A imagem muda na hora e fica salva na câmera.";
+}
+
+async function setImaging(base, key, value) {
+    $("imagingState").textContent = "Aplicando…";
+    try {
+        await postJson(`${base}/api/imaging`, {key, value});
+        if (base === cam().base) $("imagingState").textContent = "Aplicado e salvo na câmera.";
+    } catch (error) {
+        toast(error.message, "error");
+        loadCamSettings();  // volta a mostrar o que está valendo
+    }
+}
+
+async function loadCamSettings() {
+    const {base, name, invert_pan, view_only} = cam();
+    $("camName").value = name;
+    $("camInvert").checked = invert_pan;
+    $("imagingRows").replaceChildren();
+    if (view_only || !$("camSet").open) return;
+    $("imagingState").textContent = "Lendo os ajustes da câmera…";
+    try {
+        const data = await (await fetch(`${base}/api/imaging`, {cache: "no-store"})).json();
+        if (base !== cam().base) return;
+        if (!data.ok) throw new Error(data.error);
+        renderImaging(data, base);
+    } catch (_) {
+        if (base === cam().base) $("imagingState").textContent = "A câmera não respondeu. Feche e abra este quadro para tentar de novo.";
+    }
+}
+
+$("camSet").addEventListener("toggle", loadCamSettings);
+$("camForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+        await postJson("/api/cameras", {base: cam().base, name: $("camName").value, invert_pan: $("camInvert").checked});
+        location.reload();  // o nome aparece em vários lugares
+    } catch (error) {
+        toast(error.message, "error");
+    }
+});
+
+function route() {
+    const open = galleryOpen();
+    stopMove();
+    if (areaPoints) setDrawing(null);
+    if ($("photoDialog").open) $("photoDialog").close();
+    document.body.classList.toggle("gallery-open", open);
+    $("live").hidden = $("pillDot").hidden = open;
+    $("gallery").hidden = !open;
+    $("tabLive").setAttribute("aria-current", open ? "false" : "page");
+    $("tabGallery").setAttribute("aria-current", open ? "page" : "false");
+    if (open) {
+        disconnectVideo();
+        connectSecondaries();
+        loadGallery(1);
+        loadOptions();
+    } else {
+        reconnectAll();
+        pollStatus();
+    }
+    scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", route);
+
 // Controles PTZ sobre o vídeo: tela cheia ou celular deitado
 const landscapePhone = window.matchMedia("(orientation: landscape) and (max-height: 540px)");
 let overlayPadPref = localStorage.getItem("ptzOverlay") !== "0";
@@ -1434,7 +2318,7 @@ function overlayAllowed() {
 }
 
 function updateOverlayPad() {
-    const allowed = overlayAllowed();
+    const allowed = overlayAllowed() && !cam().view_only;
     $("ptzToggle").hidden = !allowed;
     $("ptzToggle").classList.toggle("active", overlayPadPref);
     box.classList.toggle("show-ptz", allowed && overlayPadPref);
@@ -1477,8 +2361,9 @@ selectCamera(0, true);
 updateOverlayPad();
 $("statusCard").open = window.matchMedia("(min-width: 1100px)").matches;
 loadModes();
-connectVideo();
-pollStatus();
+loadShortcuts();
+loadDetect();
+route();
 if (document.hidden) stream.hiddenTimer = setTimeout(disconnectVideo, HIDDEN_DISCONNECT_MS);
 </script>
 

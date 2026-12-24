@@ -4,3 +4,6 @@ data/
 Removed
 teste
 .env
+.env.*
+!.env.example
+.hallmark/

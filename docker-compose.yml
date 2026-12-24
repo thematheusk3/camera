@@ -20,6 +20,8 @@ services:
 
     volumes:
       - ./data:/app/data
+      # fotos da detecção; rslave: enxerga o SSD mesmo se ele montar depois
+      - /mnt/ssd:/mnt/ssd:rslave
 
     environment:
 

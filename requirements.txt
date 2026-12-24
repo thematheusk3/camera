@@ -1,2 +1,6 @@
 Flask
 onvif-zeep
+requests
+numpy
+onnxruntime
+pillow
