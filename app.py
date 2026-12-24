@@ -500,6 +500,14 @@ def conectar_onvif():
         ),
     )
 
+    # Algumas câmeras anunciam nos XAddrs um IP antigo/fixo (ex.: 192.168.0.100)
+    # em vez do IP real. Força todos os serviços a usarem CAMERA_IP:ONVIF_PORT.
+    for ns, url in list(cam.xaddrs.items()):
+        fixed = re.sub(r"^(https?://)[^/]+", rf"\g<1>{CAMERA_IP}:{ONVIF_PORT}", url)
+        if fixed != url:
+            print(f"XAddr corrigido: {url} -> {fixed}", flush=True)
+            cam.xaddrs[ns] = fixed
+
     media = cam.create_media_service()
     ptz = cam.create_ptz_service()
 
