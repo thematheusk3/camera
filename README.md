@@ -83,6 +83,7 @@ IP, porta ONVIF, usuário, senha e URLs RTSP das câmeras ficam em `.env` (permi
 | `VIDEO_MODE` | `balanced` | Perfil inicial, caso não exista `data/video-settings.json` |
 | `RTSP_TIMEOUT_SECONDS` | `8` | O ffmpeg desiste de uma leitura parada após esse tempo |
 | `STREAM_STALE_SECONDS` | `18` | Watchdog mata o ffmpeg se não houver quadros por esse tempo |
+| `STREAM_FROZEN_SECONDS` | `10` | Watchdog mata o ffmpeg se todos os quadros vierem idênticos por esse tempo |
 | `STREAM_START_GRACE_SECONDS` | `12` | Tolerância do watchdog logo após iniciar |
 | `RETRY_BASE_SECONDS` / `RETRY_MAX_SECONDS` | `2` / `30` | Espera entre reconexões: 2, 4, 8, 16, 30 s… |
 | `HEALTHY_RUN_SECONDS` | `10` | Execução com quadros que dure isso zera a contagem de falhas |
@@ -148,7 +149,7 @@ Trocar o perfil reinicia o ffmpeg, vale para todos os espectadores e é salvo em
 2. **Clientes** (`/video_feed`): cada aba recebe `multipart/x-mixed-replace`. Se não houver quadro novo, o último é reenviado a cada 2 s. Quando o ffmpeg reinicia, **a conexão do navegador continua aberta**.
 3. **Queda**: o stdout do ffmpeg termina, o worker espera com backoff exponencial e reabre a conexão.
    **Parada intencional** (troca de perfil, pausa, `docker stop`): o ffmpeg recebe SIGTERM com o stdout sendo drenado, sai em menos de 1 s e envia o TEARDOWN RTSP para a câmera.
-4. **Watchdog**: se o ffmpeg estiver vivo mas sem quadros há `STREAM_STALE_SECONDS`, ele é encerrado.
+4. **Watchdog**: se o ffmpeg estiver vivo mas sem quadros há `STREAM_STALE_SECONDS`, ou repetindo o mesmo quadro há `STREAM_FROZEN_SECONDS` (ex.: tela verde), ele é encerrado. Teste: `python3 test_watchdog.py`.
 5. **Pausa automática**: sem `/video_feed` aberto e sem heartbeat (`/api/video_status?visible=1`, a cada 2 s) por 60 s, o RTSP é fechado. Uma aba escondida por 30 s fecha o próprio vídeo.
 6. **Navegador**: se a conexão MJPEG der erro, a página tenta de novo em 1, 2, 4, 8 e 10 s. Se o servidor tiver vídeo mas a aba não estiver recebendo por 2 checagens, a página reconecta.
 

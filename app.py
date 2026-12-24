@@ -65,6 +65,8 @@ RTSP_TIMEOUT_SECONDS = env_float("RTSP_TIMEOUT_SECONDS", 8)
 
 # Watchdog (rede de segurança caso o ffmpeg fique vivo mas sem quadros)
 STREAM_STALE_SECONDS = env_float("STREAM_STALE_SECONDS", 18)
+# Quadros chegando, mas todos idênticos: o ffmpeg travou repetindo um só (ex.: tela verde)
+STREAM_FROZEN_SECONDS = env_float("STREAM_FROZEN_SECONDS", 10)
 STREAM_START_GRACE_SECONDS = env_float("STREAM_START_GRACE_SECONDS", 12)
 WATCHDOG_INTERVAL_SECONDS = env_float("WATCHDOG_INTERVAL_SECONDS", 2)
 
@@ -325,6 +327,7 @@ def video_settings_payload():
 
 latest_frame = None
 latest_frame_time = 0
+latest_change_time = 0  # última vez que o quadro veio diferente do anterior
 stream_generation = 0
 frame_times = deque(maxlen=400)
 
@@ -768,7 +771,7 @@ def wait_interruptible(seconds):
 
 
 def ffmpeg_worker():
-    global latest_frame, latest_frame_time, stream_generation
+    global latest_frame, latest_frame_time, latest_change_time, stream_generation
     global ffmpeg_process, total_frames
     global ffmpeg_start_count, ffmpeg_restarts, ffmpeg_last_start_time
     global consecutive_failures
@@ -900,6 +903,8 @@ def ffmpeg_worker():
                     # ========================================
 
                     with frame_condition:
+                        if frame != latest_frame:
+                            latest_change_time = now
                         latest_frame = frame
                         latest_frame_time = now
                         stream_generation += 1
@@ -1032,6 +1037,7 @@ def get_stream_health():
     with frame_lock:
         has_frame = latest_frame is not None
         frame_time = latest_frame_time
+        change_time = latest_change_time
         recent = sum(1 for t in frame_times if now - t <= 5)
 
     frame_age = (now - frame_time) if frame_time else None
@@ -1053,8 +1059,12 @@ def get_stream_health():
     # quadro pertence à execução atual do ffmpeg?
     frame_from_run = bool(process_alive and frame_time and frame_time >= started_at)
 
+    frozen_for = now - max(change_time, started_at) if frame_from_run else 0
+    frozen = frozen_for >= STREAM_FROZEN_SECONDS
+
     stream_healthy = (
         frame_from_run
+        and not frozen
         and frame_age is not None
         and frame_age <= STREAM_STALE_SECONDS
     )
@@ -1070,7 +1080,7 @@ def get_stream_health():
         ui_state = "starting"
     elif not frame_from_run:
         ui_state = "starting"
-    elif frame_age is not None and frame_age > 4:
+    elif frozen or (frame_age is not None and frame_age > 4):
         ui_state = "stalled"
     else:
         ui_state = "live"
@@ -1087,6 +1097,8 @@ def get_stream_health():
         "ffmpeg_pid": ffmpeg_pid,
         "process_age": (now - started_at) if started_at else 0,
         "frame_from_run": frame_from_run,
+        "frozen": frozen,
+        "frozen_for": frozen_for,
         "next_retry_in": (max(0, round(next_retry_at - now, 1))
                           if ui_state == "retrying" else None),
         "last_error": last_error,
@@ -1122,11 +1134,10 @@ def video_watchdog():
             else health["process_age"]
         )
 
-        if stalled_for >= STREAM_STALE_SECONDS:
-            print(
-                f"WATCHDOG: sem frames há {stalled_for:.1f}s. Encerrando FFmpeg...",
-                flush=True,
-            )
+        if health["frozen"] or stalled_for >= STREAM_STALE_SECONDS:
+            problem = (f"imagem congelada há {health['frozen_for']:.1f}s" if health["frozen"]
+                       else f"sem frames há {stalled_for:.1f}s")
+            print(f"WATCHDOG: {problem}. Encerrando FFmpeg...", flush=True)
 
             with metrics_lock:
                 watchdog_restarts += 1
